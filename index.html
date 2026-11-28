@@ -1283,7 +1283,7 @@ function rptGhost(line){if(!/^\s*#[^\s#@]+\s+([#!][^\s#@!]+\s+)*$/.test(line))re
   if(k==='Sub-project')return'! to set status (e.g. !Review), or start writing';if(k==='Artist')return'# for a song or project';return''}
 function rptHLhtml(t,caret){var L=String(t||'').split('\n'),prevBlank=true,off=0,ci=-1;if(caret!=null){var c0=0;for(var q=0;q<L.length;q++){if(caret>=c0&&caret<=c0+L[q].length){ci=q;break}c0+=L[q].length+1}}
   function updGhost(i){if(!/^\s*(•\s*)?$/.test(L[i])||i===0||!L[i-1].trim())return'';var hasTag=false;
-    for(var q=i-1;q>=0&&L[q].trim();q--){var mm=/^\s*#([^\s#@]+)/.exec(L[q]);if(mm){var k2=GHDR[mm[1].toLowerCase()];if(k2&&k2!=='update')return'';if(!k2)hasTag=true}}
+    for(var q=i-1;q>=0&&L[q].trim();q--){var mm=/^\s*#([^\s#@]+)/.exec(L[q]);if(mm){var k2=GHDR[mm[1].toLowerCase()];if(k2==='task'||k2==='deliv')return'next '+(k2==='deliv'?'deliverable':'task')+' · @who · when · Enter twice for a new #topic';if(k2==='meeting')return'next meeting · day time @who · Enter twice for a new #topic';if(k2&&k2!=='update')return'';if(!k2)hasTag=true}}
     return hasTag?'Have a task for someone? #Task or #Meeting':''}
   return L.map(function(l,i){var gh=i===ci&&caret!=null?(rptGhost(l)||updGhost(i)):'';if(gh){var cs=String(t).slice(0,caret).split('\n').pop();if(cs.length!==l.length)gh=''}var m=/^\s*#([^\s#@]+)/.exec(l),k=m&&GHDR[m[1].toLowerCase()],h=rptHLline(l)+(gh?'<span class="hgh">'+esc(gh)+'</span>':''),out;
     if(m&&k&&i>0)out='<span class="hdl">'+h+'</span>';else if(m&&!k&&prevBlank&&i>0)out='<span class="hdl hdp">'+h+'</span>';else out=h+(i<L.length-1?'\n':'');
@@ -1322,6 +1322,7 @@ function rptWithCC(){var cc=String(RPT.cc||'').trim();if(cc&&!/(^|\n)\s*cc\s*:/i
 document.addEventListener('beforeinput',function(e){var ta=e.target;if((ta.id!=='rptT'&&ta.id!=='rptE')||e.inputType!=='insertText'||!e.data||e.data===' '||e.data[0]==='#'||e.data[0]==='!')return;
   var ps=ta.selectionStart;if(ta.selectionEnd!==ps)return;var v=ta.value,ls=v.lastIndexOf('\n',ps-1)+1,le=v.indexOf('\n',ps);if(le<0)le=v.length;if(v.slice(ps,le).trim())return;
   var line=v.slice(ls,ps);if(!/^\s*#[^\s#@]+\s+([#!][^\s#@!]+\s+)*$/.test(line))return;
+  var fw=(/^\s*#([^\s#@]+)/.exec(line)||[])[1]||'',pl=ls>0?v.slice(v.lastIndexOf('\n',ls-2)+1,ls-1):'';if(!GHDR[fw.toLowerCase()]&&pl.trim())return;
   var first=/^\s*#([^\s#@]+)/.exec(line)[1].toLowerCase(),sec=GHDR[first],bul=sec?'':'• ',ins=line.replace(/\s+$/,'')+'\n'+bul+e.data;
   e.preventDefault();taSet(ta,v.slice(0,ls)+ins+v.slice(ps),ls+ins.length);ta.dispatchEvent(new Event('input',{bubbles:true}))});
 /* #Task / #Deliverable / #Meeting / #Update always sit on their own line: finishing one mid-line moves it below. */
@@ -1559,10 +1560,11 @@ function gParse(text){var groups=[],g=null,sec='update',errs=[];
     var badp=(line.match(/@[^\s#@]+/g)||[]).length>ppl.length;
     if(sec==='task'||sec==='deliv')g.tasks.push({deliv:sec==='deliv',name:name||line,owner:ppl.join(', ')||meName(),due:wn?gIso(wn.d):isoToday(),dueSet:!!wn,ownerSet:ppl.length>0,badp:badp});
     else{if(!wn)errs.push('Meeting "'+(name||line)+'" has no date');g.meetings.push({title:name||line,date:wn?gIso(wn.d):'',time:tm?tm.t:'',attendees:ppl.join(', '),badp:badp})}}
-  String(text||'').split('\n').forEach(function(raw){var line=raw.trim().replace(/^[•\-*]\s*/,'');
+  var pBlank=true;String(text||'').split('\n').forEach(function(raw){var line=raw.trim().replace(/^[•\-*]\s*/,''),wasBlank=pBlank;pBlank=!line;
     if(!line){if(g&&(g.updates.length||g.tasks.length||g.meetings.length))g=null;sec='update';return}
     var h=/^#([^\s#@]+)\s*(.*)$/.exec(line);
     if(h){var k=GHDR[h[1].toLowerCase()];if(k){if(!g)open(null);sec=k;if(h[2])item(h[2]);return}
+      if(!wasBlank&&g&&(g.updates.length||g.tasks.length||g.meetings.length)){item(line);return}
       var tg=gTag(h[1],1);if(tg&&tg.k==='Label'){if(!g)open(null);if(g.labels.indexOf(tg.n)<0)g.labels.push(tg.n);if(h[2])item(h[2]);return}if(!tg){var nm=h[1].replace(/_/g,' ');tg={n:nm,k:'?',missing:true};errs.push('#'+nm+' does not exist yet')}open(tg);var rest=h[2],mm;while((mm=/^[#!]([^\s#@!]+)\s*/.exec(rest))){if(tg.k==='Client'&&!g.cli){var pj=projsOf(tg.n).filter(function(c){return repNorm(c.name)===repNorm(mm[1])||repNorm(c.code)===repNorm(mm[1])})[0];
           if(pj){g.cli=tg.n;tg={n:pj.name,k:'Campaign'};g.tag=tg;rest=rest.slice(mm[0].length);continue}}
         if(tg.k==='Client'&&mm[0][0]==='!'&&cMod(mm[1])){g.cstat=cMod(mm[1]);rest=rest.slice(mm[0].length);continue}
