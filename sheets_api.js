@@ -14,7 +14,7 @@
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.11.29.1755';   // stamped by release.py
+  var WEB_VERSION = '2026.11.29.1904';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -685,6 +685,13 @@
     var i = keys.indexOf(key), row = i > -1 ? i + 2 : keys.length + 2;
     await vUpdate("'SETTINGS'!A" + row + ':C' + row, [[key, value, 'Set from INNRVZN Seer > More > Settings']], 'RAW');
   }
+  async function kvGet() { var o = {}, st = await settings_(); Object.keys(st).forEach(function (k) { if (k.indexOf('SEER.') === 0) o[k] = st[k]; }); return o; }
+  async function kvSet(key, value) {
+    key = String(key || '').trim(); value = String(value || '');
+    if (key.indexOf('SEER.') !== 0 || key.length > 120) throw new Error('Not a Seer setting.');
+    if (value.length > 45000) throw new Error('That is too long to save.');
+    await setSetting_(key, value); return { ok: true };
+  }
   function folderOut_(f) { return { id: f.id, name: f.name || '', url: f.webViewLink || 'https://drive.google.com/drive/folders/' + f.id, owner: ((f.owners || [{}])[0] || {}).emailAddress || '' }; }
   function folderId_(s) {
     s = String(s || '').trim();
@@ -1002,7 +1009,7 @@
     labelAddRelease: labelAddRelease, labelAddStat: labelAddStat, labelAddPlaylist: labelAddPlaylist, labelDel: labelDel,
     labelCheckPlaylists: function () { return Promise.reject(new Error('Checking playlists runs in the Seer desktop app (Windows or Mac). Playlists you add here are kept and checked from there.')); },
     getSchema: getSchema, nextCode: nextCode, getRecord: getRecord, updateCell: updateCell, deleteRecord: deleteRecord, addRecord: addRecord,
-    addLog: addLog, meetingSave: meetingSave, meetingMove: meetingMove, connections: connections, reportsData: reportsData, reportAdd: reportAdd, reportEdit: reportEdit, reportDelete: reportDelete, reportMeeting: reportMeeting, reportMark: reportMark, setClientStatus: setClientStatus, setLink: setLink, getBacklog: getBacklog, saveBacklog: saveBacklog,
+    addLog: addLog, meetingSave: meetingSave, meetingMove: meetingMove, connections: connections, reportsData: reportsData, reportAdd: reportAdd, reportEdit: reportEdit, reportDelete: reportDelete, reportMeeting: reportMeeting, reportMark: reportMark, kvGet: kvGet, kvSet: kvSet, setClientStatus: setClientStatus, setLink: setLink, getBacklog: getBacklog, saveBacklog: saveBacklog,
     setBackdrop: function () { return Promise.resolve({ ok: true, skipped: true }); },
     getBackdrop: function () { return Promise.resolve({ mode: 'solid', theme: 'dark' }); },
     endSplash: function () { return Promise.resolve({ ok: true }); },
