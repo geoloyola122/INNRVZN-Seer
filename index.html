@@ -1334,7 +1334,10 @@ document.addEventListener('keydown',function(e){if(e.target.id!=='rptT'||e.key!=
 document.addEventListener('keydown',function(e){if(e.target.id!=='rptT'||e.key!=='Backspace'||e.ctrlKey||e.metaKey||e.altKey)return;var ta=e.target,pos=ta.selectionStart;if(pos!==ta.selectionEnd)return;
   var v=ta.value,ls=v.lastIndexOf('\n',pos-1)+1,pre=v.slice(ls,pos);if(!pre||!/^\s*([◦☐•]\s?)?$/.test(pre)||!/^\s|[◦☐•]/.test(pre))return;
   e.preventDefault();var nw='';if(/◦/.test(pre)){var sec=rptSecAt(v,ls);nw=sec==='task'||sec==='deliv'?'  ☐ ':'  • '}else if(/[☐•]/.test(pre))nw='  ';taSet(ta,v.slice(0,ls)+nw+v.slice(pos),ls+nw.length)},true);
-function rptGrow(ta){ta=ta||document.getElementById('rptT');if(!ta)return;var y=window.scrollY,h0=ta.style.height;ta.style.height='0px';var nh=Math.max(180,ta.scrollHeight+2)+'px';ta.style.height=nh;if(h0!==nh&&window.scrollY!==y)window.scrollTo(0,y);var hl=document.getElementById('rptHL');if(hl)hl.scrollTop=ta.scrollTop}
+// keep the coloured layer locked to the real text (iOS scrolls the box on its own)
+document.addEventListener('scroll',function(e){if(e.target&&e.target.id==='rptT'){var h=document.getElementById('rptHL');if(h)h.scrollTop=e.target.scrollTop}},true);
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.id==='rptT'&&!t._sp){t._sp=1;t.setAttribute('spellcheck','false');t.setAttribute('autocorrect','off');t.setAttribute('autocomplete','off')}});
+function rptGrow(ta){ta=ta||document.getElementById('rptT');if(!ta)return;var y=window.scrollY,h0=ta.style.height;ta.style.height='0px';var nh=Math.max(180,ta.scrollHeight+40)+'px';ta.style.height=nh;ta.scrollTop=0;if(h0!==nh&&window.scrollY!==y)window.scrollTo(0,y);var hl=document.getElementById('rptHL');if(hl)hl.scrollTop=ta.scrollTop}
 function rptWithCC(){var cc=String(RPT.cc||'').trim();if(cc&&!/(^|\n)\s*cc\s*:/i.test(RPT.text||''))RPT.text=String(RPT.text||'').replace(/\s+$/,'')+'\nCC: '+cc;RPT.cc=''}
 /* Tag lines hold only tags: typing plain text after "#Project " or "#Task " moves it to a new line below (updates get a bullet). */
 document.addEventListener('beforeinput',function(e){var ta=e.target;if((ta.id!=='rptT'&&ta.id!=='rptE')||e.inputType!=='insertText'||!e.data||e.data===' '||e.data[0]==='#'||e.data[0]==='!')return;
