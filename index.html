@@ -2812,7 +2812,7 @@ function noR(x){return String(x||'').replace(/\s*\[R:[^\]]*\]/g,'').trim()}
 function isMob(){if(window.pywebview||location.protocol==='file:')return false; // desktop app never uses the phone layout (its splash window is narrow)
   if(!MOBQ)MOBQ=window.matchMedia('(max-width:720px)');return MOBQ.matches}
 (function(){var vv=window.visualViewport;if(!vv)return;var base=vv.height;function f(){if(!document.body.classList.contains('mob'))return;if(vv.height>base)base=vv.height;var a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable);document.body.classList.toggle('kbd',!!typing&&vv.height<base*.8)}vv.addEventListener('resize',f);
-  function pin(){var m=document.getElementById('mobbar');if(!m)return;var gap=window.innerHeight-(vv.height+vv.offsetTop);m.style.transform=gap>1?'translateY('+(-gap)+'px)':'translateY('+Math.max(0,-gap)+'px)'}
+  function pin(){return;var m=document.getElementById('mobbar');if(!m)return;var gap=window.innerHeight-(vv.height+vv.offsetTop);m.style.transform=gap>1?'translateY('+(-gap)+'px)':'translateY('+Math.max(0,-gap)+'px)'}
   function pinNow(){requestAnimationFrame(pin)}vv.addEventListener('resize',pinNow);vv.addEventListener('scroll',pinNow);window.addEventListener('scroll',pinNow,{passive:true});setTimeout(pin,500);document.addEventListener('focusout',function(){setTimeout(f,120)});window.addEventListener('orientationchange',function(){base=0;setTimeout(function(){base=vv.height;f()},400)})})();
 function mobBar(){var b=document.getElementById('mobbar');if(!isMob()){if(b)b.remove();document.body.classList.remove('mob');return}
   document.body.classList.add('mob');if(!b){b=document.createElement('nav');b.id='mobbar';document.body.appendChild(b)}
@@ -2960,5 +2960,10 @@ if(window.visualViewport){visualViewport.addEventListener('resize',rfSize);visua
 var _rptGrow0=rptGrow;rptGrow=function(ta){var pn=document.getElementById('rptPane');if(pn&&pn.classList.contains('rfull'))return;return _rptGrow0(ta)};
 /* phones: hide the bottom tab bar while typing, so the keyboard never lifts it */
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|date|file|range|color)$/i.test(t.type))||t.isContentEditable))document.body.classList.add('typing')});
-document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable)))document.body.classList.remove('typing')},80)});</script>
+document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable)))document.body.classList.remove('typing')},80)});/* iPhone: after the keyboard closes, Safari can leave the page shifted so bottom-fixed bars float mid-screen. Nudge it back. */
+(function(){function settle(){if(!document.body.classList.contains('mob'))return;var y=window.scrollY;window.scrollTo(window.scrollX,y+1);window.scrollTo(window.scrollX,y);
+    var b=document.getElementById('mobbar');if(b){b.style.transform='none';b.style.bottom='0';b.style.top='auto'}}
+  document.addEventListener('focusout',function(){setTimeout(settle,60);setTimeout(settle,350)});
+  if(window.visualViewport){var hi=visualViewport.height;visualViewport.addEventListener('resize',function(){if(visualViewport.height>hi)hi=visualViewport.height;if(visualViewport.height>hi*.9)setTimeout(settle,30)})}
+  window.addEventListener('orientationchange',function(){setTimeout(settle,400)});})();</script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}if(v&&v.readyState>=2)go();else if(v){v.addEventListener("loadeddata",go,{once:true});setTimeout(go,700)}})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
