@@ -2944,7 +2944,7 @@ document.addEventListener('click',function(e){if(e.target.closest&&e.target.clos
 /* ===== phones: the report box opens as a full-screen composer ===== */
 function rfSize(){var pn=document.getElementById('rptPane');if(!pn||!pn.classList.contains('rfull'))return;var vv=window.visualViewport;
   pn.style.top=(vv?vv.offsetTop:0)+'px';pn.style.height=(vv?vv.height:innerHeight)+'px'}
-function rfOpen(){if(!document.body.classList.contains('mob'))return;var pn=document.getElementById('rptPane');if(!pn||pn.classList.contains('rfull'))return;
+var RF_ON=false;function rfOpen(){if(!RF_ON||!document.body.classList.contains('mob'))return;var pn=document.getElementById('rptPane');if(!pn||pn.classList.contains('rfull'))return;
   pn.classList.add('rfull');document.body.classList.add('rfopen');rfSize();setTimeout(rfSize,250);setTimeout(rfSize,600)}
 function rfClose(){var pn=document.getElementById('rptPane');if(!pn)return;pn.classList.remove('rfull');pn.style.top='';pn.style.height='';document.body.classList.remove('rfopen');
   var ta=document.getElementById('rptT');if(ta){ta.blur();if(window.rptGrow)rptGrow(ta)}}
