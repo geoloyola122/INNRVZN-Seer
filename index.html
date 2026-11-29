@@ -797,6 +797,38 @@ body.mob .rsug{min-width:0!important;width:auto;max-width:72vw;padding:3px!impor
 body.mob .rsug .ri{padding:4px 8px!important;font-size:12px;gap:8px;border-radius:7px}
 body.mob .rsug .ri .m{font-size:10px;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.mob .rsug .ri:nth-child(n+5){display:none}
+/* compact "what is this tag" popover */
+#tagpop{width:auto!important;max-width:min(360px,92vw);padding:7px 30px 7px 9px!important;border-radius:11px!important;font-size:12px}
+#tagpop .tpx{position:absolute;top:4px;right:5px;border:0;background:none;color:var(--mute);font-size:12px;cursor:pointer;padding:2px 4px;line-height:1}
+#tagpop .tpx:hover{color:var(--text)}
+#tagpop .tpr+.tpr{margin-top:6px}
+#tagpop .tpq{font-size:12px;margin-bottom:4px}#tagpop .tpq b{color:var(--acc);font-weight:650}
+#tagpop .tpb{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#tagpop .tpb .m{font-size:11px}
+#tagpop .chip{font-size:11px!important;padding:2px 8px!important;min-height:0!important;line-height:1.5!important;border-radius:999px}
+#tagpop [data-tpign]{opacity:.7}
+/* tag popover = same look as the suggestion box */
+#tagpop{background:var(--glass2)!important;border:1px solid var(--rim)!important;box-shadow:0 18px 40px rgba(0,0,0,.35)!important;-webkit-backdrop-filter:blur(24px) saturate(1.4)!important;backdrop-filter:blur(24px) saturate(1.4)!important;border-radius:14px!important;padding:5px!important;min-width:220px;max-width:min(300px,92vw)}
+#tagpop .tpq{padding:5px 26px 4px 10px;margin:0;font-size:11.5px}
+#tagpop .tpb{flex-direction:column;align-items:stretch;gap:0}
+#tagpop .tpb .chip{display:flex;justify-content:space-between;width:100%;background:none!important;border:0!important;box-shadow:none!important;border-radius:9px!important;padding:7px 10px!important;font-size:13px!important;font-weight:400!important;text-align:left;color:var(--text)!important;line-height:1.3!important}
+#tagpop .tpb .chip:hover{background:var(--chip)!important}
+#tagpop .tpb>.m{padding:4px 10px 2px}
+#tagpop [data-tpign],#tagpop [data-tpback]{color:var(--mute)!important;font-size:12px!important;border-top:1px solid var(--line)!important;border-radius:0 0 9px 9px!important;margin-top:2px}
+#tagpop .tpx{top:7px;right:8px}
+body.mob #tagpop{max-width:72vw;padding:3px!important;border-radius:11px!important}
+body.mob #tagpop .tpb .chip{padding:4px 8px!important;font-size:12px!important}
+body.mob #tagpop .tpq{font-size:10.5px}
+/* smaller text: suggestions + tag popover */
+.rsug .ri{font-size:12px;padding:5px 9px}.rsug .ri .m{font-size:10.5px}
+#tagpop .tpb .chip{font-size:12px!important;padding:5px 9px!important}#tagpop .tpq{font-size:10.5px}#tagpop [data-tpign],#tagpop [data-tpback]{font-size:11px!important}
+body.mob .rsug .ri{font-size:11px!important;padding:4px 7px!important}body.mob .rsug .ri .m{font-size:9.5px!important}
+body.mob #tagpop .tpb .chip{font-size:11px!important;padding:4px 7px!important}body.mob #tagpop .tpq{font-size:9.5px}
+/* smaller again */
+.rsug .ri{font-size:11px!important;padding:4px 8px!important}.rsug .ri .m{font-size:9.5px!important}
+#tagpop .tpb .chip{font-size:11px!important;padding:4px 8px!important}#tagpop .tpq{font-size:9.5px!important}#tagpop [data-tpign],#tagpop [data-tpback]{font-size:10px!important}
+body.mob .rsug .ri{font-size:10.5px!important;padding:3px 7px!important}body.mob .rsug .ri .m{font-size:9px!important}
+body.mob #tagpop .tpb .chip{font-size:10.5px!important;padding:3px 7px!important}body.mob #tagpop .tpq{font-size:9px!important}
+#tagpop .tpb .chip{gap:14px}#tagpop .tpb .chip .m{font-size:9.5px;white-space:nowrap}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><script src="config.js"></script><script src="sheets_api.js"></script></head><body><div id="signin"><img data-lg="w" src="logo_word_white.png" alt="INNRVZN"><h1>INNRVZN Seer</h1><p>Sign in with the Google account that has access to the INNRVZN sheet.</p><button id="signin-btn" onclick="window.__signin()">Sign in with Google</button><div id="signin-msg"></div></div>
@@ -2095,7 +2127,7 @@ document.addEventListener('input',function(e){if(e.target.id!=='rptT'&&e.target.
   if(/^•\s#$/.test(v.slice(ls,pos))){taSet(ta,v.slice(0,ls)+'#'+v.slice(pos),ls+1)}},true);
 ['keyup','click','focusin'].forEach(function(ev){document.addEventListener(ev,function(e){if(e.target&&e.target.id==='rptT'){if(ev==='keyup'&&!/^(Arrow|Home|End|Page)/.test(e.key||''))return;gGuide(e.target);if(ev!=='keyup')gPostLabel()}})});
 /* ---------- Tag type pop-up: unknown or ambiguous #tags get a "what is this?" mini window ---------- */
-var TQ={Artist:['our artist, or still in negotiations?','Our artist','In negotiations'],Organization:['are we actively working with them?','Working with them','Not yet'],
+var TQ={Artist:['our artist, or still in negotiations?','Our artist','In negotiations'],Organization:['are we working with them yet?','Yes','Not yet (prospect)'],
   Project:['confirmed, or still a pitch?','Confirmed','Pitching'],Talent:['are we actively working with them?','Working with them','Not yet'],'Account Manager':['are we actively working with them?','Working with them','Not yet']};
 var TAGSTEP={},TKINDS=['Project','Organization','Account Manager','Artist','Song','Talent'],TLABELS=['Prospect'],TAGK={},TAGIGN={},KFOLD={Campaign:'Project',Project:'Project',Client:'Organization',Brand:'Organization',Contact:'Organization','Account Manager':'Account Manager',Artist:'Artist',Song:'Artist',Talent:'Talent',Label:'Label'};
 try{TAGK=JSON.parse(localStorage.getItem('seer.tagk')||'{}')}catch(e){TAGK={}}
@@ -2115,23 +2147,26 @@ function tagPop(){var ta=document.getElementById('rptT'),box=document.getElement
   if(!box){box=document.createElement('div');box.id='tagpop';document.body.appendChild(box)}
   var r=ta.getBoundingClientRect(),wx=r.left,wy=r.bottom+8;try{var fnd=function(n){return new RegExp('#'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'[_ ]')+'(?![^\\s#@!])','i').exec(ta.value)},cur=ta.selectionStart,best=null,mt=null;
     is.forEach(function(x){var q=fnd(x.n);if(!q)return;if(!best||(q.index<=cur&&(mt.index>cur||q.index>mt.index))){best=x;mt=q}});if(best)is=[best];
-    if(mt){var cp=caretXY(ta,mt.index),ty=r.top+cp.y+cp.h+6;if(ty>r.top&&ty<r.bottom+8){wx=r.left+cp.x;wy=ty}}}catch(e){}
-  box.style.left=Math.max(8,Math.min(wx,innerWidth-380))+'px';box.style.top=Math.min(wy,innerHeight-60)+'px';
-  box.innerHTML='<div class="tph"><b>What '+(is.length>1?'are these tags':'is this tag')+'?</b><button class="b mi" data-tpclose>✕</button></div>'+is.map(function(x){
-    return'<div class="tpr"><div><span class="rc ok">#'+esc(x.n)+'</span> <span class="m">'+(x.kinds?'matches more than one: which is it?':'is new.')+'</span></div><div class="tpb">'+
-      (x.kinds?x.kinds.map(function(k){return'<button class="chip" data-tpk="'+esc(k)+'" data-tpn="'+esc(x.n)+'" data-tpnew="0">'+esc(k)+'</button>'}).join(''):
+    var ex=null,ey=null;if(mt){var cp=caretXY(ta,mt.index),ce=caretXY(ta,mt.index+mt[0].length),ty=r.top+cp.y+cp.h+6;if(ty>r.top&&ty<r.bottom+8){wx=r.left+cp.x;wy=ty;ex=r.left+ce.x+10;ey=r.top+ce.y-6}}}catch(e){}
+  box._pos=function(){var w=box.offsetWidth,h=box.offsetHeight;if(ex!=null&&ex+w<innerWidth-8){box.style.left=ex+'px';box.style.top=Math.max(8,Math.min(ey,innerHeight-h-8))+'px'}else{box.style.left=Math.max(8,Math.min(wx,innerWidth-w-8))+'px';box.style.top=Math.max(8,Math.min(wy,innerHeight-h-8))+'px'}};
+  box.innerHTML='<button class="tpx" data-tpclose aria-label="Close">✕</button>'+is.map(function(x){
+    return'<div class="tpr"><div class="tpq"><b>#'+esc(x.n)+'</b> <span class="m">'+(x.kinds?'is the…':'is new. It\'s a…')+'</span></div><div class="tpb">'+
+      (x.kinds?x.kinds.map(function(k){return'<button class="chip" data-tpk="'+esc(k)+'" data-tpn="'+esc(x.n)+'" data-tpnew="0">'+esc(tpKLabel(k))+'</button>'}).join(''):
         TAGSTEP[repNorm(x.n)]==='Song'?(function(){var arts=((LBL&&LBL.artists)||[]).filter(function(a){return a.code}),tv=ta.value.toLowerCase();
           arts.sort(function(a,b){return(tv.indexOf('#'+repTok(b.name).toLowerCase())>-1)-(tv.indexOf('#'+repTok(a.name).toLowerCase())>-1)});
           return'<span class="m">Song by:</span>'+(arts.map(function(a){return'<button class="chip" data-tpsong="'+esc(x.n)+'" data-tpart="'+esc(a.code)+'" data-tpan="'+esc(a.name)+'">'+esc(a.name)+'</button>'}).join('')||'<span class="m">No Label artists loaded.</span>')+'<button class="chip" data-tpback="'+esc(x.n)+'">‹ Back</button>'})():
         TAGSTEP[repNorm(x.n)]?(function(k){var q=TQ[k];return'<span class="m">'+esc(k)+': '+esc(q[0])+'</span><button class="chip" data-tpreal="'+esc(x.n)+'" data-tpkind="'+esc(k)+'">'+esc(q[1])+'</button><button class="chip" data-tpprosp="'+esc(x.n)+'" data-tpkind="'+esc(k)+'">'+esc(q[2])+'</button><button class="chip" data-tpback="'+esc(x.n)+'">‹ Back</button>'})(TAGSTEP[repNorm(x.n)]):
-        '<span class="m">What is it?</span>'+TKINDS.map(function(k){return'<button class="chip" data-tpk="'+esc(k)+'" data-tpn="'+esc(x.n)+'" data-tpnew="1">'+esc(k)+'</button>'}).join(''))+
-      '<button class="chip" data-tpign="'+esc(x.n)+'" title="Keep it as plain text">Not a tag</button></div></div>'}).join('');box.style.display='block'}
+        [['Organization','Entity','brand, company, partner'],['Artist','Artist','on our music roster'],['Talent','Talent','influencer, host, endorser'],[tpArtistLine(ta.value,x.n)?'Song':'Project','Project',tpArtistLine(ta.value,x.n)?'a song by the artist on this line':'campaign, song or sub-project']].map(function(k){return'<button class="chip" data-tpk="'+esc(k[0])+'" data-tpn="'+esc(x.n)+'" data-tpnew="1"><span>'+esc(k[1])+'</span><span class="m">'+esc(k[2])+'</span></button>'}).join(''))+
+      '<button class="chip" data-tpign="'+esc(x.n)+'" title="Keep it as plain text">Not a tag</button></div></div>'}).join('');box.style.display='block';box._pos()}
 function projNew(n,pro){var ta=document.getElementById('rptT'),tv=ta?ta.value.toLowerCase():'',cls=((D&&D.clients)||[]).map(function(c){return c.name}),
     def=cls.filter(function(c){return tv.indexOf('#'+repTok(c).toLowerCase())>-1})[0]||'';
   return askText('Which client is "'+n+'" for? Pick one, type a new client, or Internal.',def,{title:'Project client',yes:'Add project',ph:'Client name',list:cls.concat(['Internal'])}).then(function(cl){
     if(!cl)throw new Error('Project not added: it needs a client');var hit=cls.filter(function(c){return repNorm(c)===repNorm(cl)})[0],p0=Promise.resolve();
     if(!hit&&!/^internal$/i.test(cl))p0=run('addRecord',pro?'BRAND OUTREACH CLIENTS':'CLIENTS & PARTNERSHIPS',{C:cl}).then(function(){toast('Client added: '+cl)});
     return p0.then(function(){var v={E:n,I:hit||cl};if(pro)v.G='Pitching';return run('addRecord','CAMPAIGNS',v)})})}
+function tpKLabel(k){return{Organization:'Entity',Client:'Entity',Brand:'Entity',Contact:'Entity',Campaign:'Project','Sub-project':'Project','Account Manager':'Account manager'}[k]||k}
+function tpArtistLine(v,n){var re=new RegExp('#'+repTok(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),line=String(v).split('\n').filter(function(l){return re.test(l)})[0]||'';
+  return(line.match(/#[^\s#@!]+/g)||[]).some(function(t){t=t.slice(1).replace(/_/g,' ');return!eqN(t,n)&&repKindOf(t)==='Artist'})}
 function tagCreate(k,n){var ta=document.getElementById('rptT'),pro=/#prospect\b/i.test(ta?ta.value:'');
   if(k==='Project'||k==='Campaign')return projNew(n,pro);if(k==='Organization'||k==='Client')return run('addRecord',pro?'BRAND OUTREACH CLIENTS':'CLIENTS & PARTNERSHIPS',{C:n});
   if(k==='Artist')return run('labelAddArtist',n);if(k==='Account Manager')return run('addRecord','ACCOUNT MANAGERS',{B:n});
