@@ -547,6 +547,52 @@ body.mob .rtagw input{width:96px}
 #rptHL *{font-weight:inherit!important;font-style:inherit!important;letter-spacing:inherit!important}
 #rptT{box-sizing:border-box!important}
 .rsub{color:var(--mute);font-size:.94em;margin:2px 0 0 4px}
+
+/* ===== mobile pass (phones only: body.mob, set below 720px) ===== */
+.gsx{display:none}
+body.mob{font-size:15px;-webkit-text-size-adjust:100%}
+body.mob .gsft{display:none}
+body.mob .gsx{display:block;width:100%;margin-top:10px;min-height:44px}
+/* touch targets */
+body.mob header .b,body.mob header button,body.mob #acct{min-height:40px;min-width:40px}
+body.mob .chip{min-height:36px;padding:6px 14px;display:inline-flex;align-items:center}
+body.mob .b{min-height:40px}
+body.mob .b.mi{min-height:36px;padding:6px 12px}
+body.mob .rft .b.mi{min-height:38px;padding:6px 14px}
+body.mob input[type=checkbox]{width:22px;height:22px;flex:none}
+body.mob .t{padding-top:12px;padding-bottom:12px;cursor:pointer}
+body.mob .t .acts button{min-height:34px;padding:4px 12px}
+/* inputs: 16px stops iOS zoom, full height */
+body.mob input:not([type=checkbox]):not([type=radio]),body.mob select,body.mob textarea{font-size:16px!important}
+body.mob #rptCC,body.mob .rpgq,body.mob #rptTQ{min-height:40px}
+/* report actions: date + attach on one row, Draft and Report side by side */
+body.mob #rptPane .bar{flex-wrap:wrap;gap:8px}
+body.mob #rptPane .bar #rptP{flex-basis:100%!important}
+body.mob #rptD{flex:1 1 auto;min-height:44px}
+body.mob #rptPane .bar [data-rattach]{min-height:44px;min-width:44px}
+body.mob #rptDr,body.mob #rptB{flex:1 1 40%;min-height:46px!important;font-size:15px}
+/* panels: headers wrap instead of cramming */
+body.mob .panehd{flex-wrap:wrap;row-gap:8px}
+body.mob .panehd .seg{flex-wrap:wrap}
+body.mob .rpgbar,body.mob .rpg .bar{align-items:center}
+/* long names wrap */
+body.mob .t .n,body.mob .rtx,body.mob .rhd,body.mob .m{overflow-wrap:anywhere;min-width:0}
+/* calendar nav */
+body.mob .calnav .chip,body.mob [data-calnav]{min-height:36px;min-width:36px}
+/* pop-ups: full width on phones, actions stay reachable */
+body.mob #rply,body.mob #rhelp,body.mob .askbox{width:calc(100vw - 24px)!important}
+body.mob #rply .rpf .b,body.mob .askbox .b{min-height:44px;flex:1}
+body.mob #rply .rpf{position:sticky;bottom:0;background:var(--solid);padding-top:8px}
+body.mob .rsug .ri{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+@media (max-width:360px){body.mob header{gap:6px;padding-left:10px;padding-right:10px}body.mob header .b{padding-left:8px;padding-right:8px}body.mob .rrow{padding:10px 11px!important}}
+@media (orientation:landscape) and (max-height:500px){body.mob #dr,body.mob #rply,body.mob #rhelp{max-height:86dvh!important;height:auto!important}}
+
+body.mob header{flex-wrap:nowrap!important;gap:6px!important}
+body.mob header>b{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mob #gsbtn{padding:0 10px!important;flex:none}
+body.mob #gsbtn .m{display:none}
+@media (max-width:400px){body.mob #gsbtn{font-size:0!important;width:40px;justify-content:center}body.mob #gsbtn::before{content:'🔍';font-size:16px}}
+body.mob header #rf,body.mob header #th,body.mob header #acct{flex:none}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><script src="config.js"></script><script src="sheets_api.js"></script></head><body><div id="signin"><img data-lg="w" src="logo_word_white.png" alt="INNRVZN"><h1>INNRVZN Seer</h1><p>Sign in with the Google account that has access to the INNRVZN sheet.</p><button id="signin-btn" onclick="window.__signin()">Sign in with Google</button><div id="signin-msg"></div></div>
@@ -1337,6 +1383,7 @@ document.addEventListener('keydown',function(e){if(e.target.id!=='rptT'||e.key!=
 // keep the coloured layer locked to the real text (iOS scrolls the box on its own)
 document.addEventListener('scroll',function(e){if(e.target&&e.target.id==='rptT'){var h=document.getElementById('rptHL');if(h)h.scrollTop=e.target.scrollTop}},true);
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.id==='rptT'&&!t._sp){t._sp=1;t.setAttribute('spellcheck','false');t.setAttribute('autocorrect','off');t.setAttribute('autocomplete','off')}});
+document.addEventListener('click',function(e){if(!document.body.classList.contains('mob')||!e.target.closest)return;var c=e.target.closest('#v .t');if(!c||e.target.closest('input,button,a,.otag,.tn,label,select'))return;var tn=c.querySelector('.tn');if(tn)tn.click()});
 function rptGrow(ta){ta=ta||document.getElementById('rptT');if(!ta)return;var y=window.scrollY,h0=ta.style.height;ta.style.height='0px';var nh=Math.max(180,ta.scrollHeight+40)+'px';ta.style.height=nh;ta.scrollTop=0;if(h0!==nh&&window.scrollY!==y)window.scrollTo(0,y);var hl=document.getElementById('rptHL');if(hl)hl.scrollTop=ta.scrollTop}
 function rptWithCC(){var cc=String(RPT.cc||'').trim();if(cc&&!/(^|\n)\s*cc\s*:/i.test(RPT.text||''))RPT.text=String(RPT.text||'').replace(/\s+$/,'')+'\nCC: '+cc;RPT.cc=''}
 /* Tag lines hold only tags: typing plain text after "#Project " or "#Task " moves it to a new line below (updates get a bullet). */
@@ -2311,7 +2358,7 @@ if(0)run('getWorkspace').catch(function(){return'plus'}).then(function(ws){
 setTimeout(hideSplash,20000);setTimeout(function(){if(window.pywebview)updLoad(true)},9000);setInterval(function(){if(document.hidden)return;var ae=document.activeElement;if(ae&&/^(rptT|rptE|rtT)$/.test(ae.id||''))return;if(WS==='plus'||WS==='dash'||WS==='cal')load()},60000);
 /* ---------- Global search (Ctrl+K): tags, tasks, meetings, reports, people ---------- */
 var GS={i:0,items:[]};
-function gsOpen(){var o=document.getElementById('gsearch');if(!o){o=document.createElement('div');o.id='gsearch';o.innerHTML='<div class="gsbox"><input id="gsq" placeholder="Search projects, tasks, meetings, reports, people…" autocomplete="off"><div id="gsr"></div><div class="gsft m">↑↓ to move · Enter to open · Esc to close</div></div>';document.body.appendChild(o);
+function gsOpen(){var o=document.getElementById('gsearch');if(!o){o=document.createElement('div');o.id='gsearch';o.innerHTML='<div class="gsbox"><input id="gsq" placeholder="Search projects, tasks, meetings, reports, people…" autocomplete="off"><div id="gsr"></div><div class="gsft m">↑↓ to move · Enter to open · Esc to close</div><button class="b gsx" onclick="gsClose()">Close</button></div>';document.body.appendChild(o);
   o.addEventListener('mousedown',function(e){if(e.target===o)gsClose()})}
   o.classList.add('on');var q=document.getElementById('gsq');q.value='';gsRun('');setTimeout(function(){q.focus()},0)}
 function gsClose(){var o=document.getElementById('gsearch');if(o)o.classList.remove('on')}
