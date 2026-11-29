@@ -2586,7 +2586,7 @@ function enterWS(ws){if(ws==='label')ws='music';if(ws==='team'){ws='seer';SM.boa
   var n=document.querySelector('nav');n.style.display=(ws==='dash'||ws==='reports'||ws==='seer'||ws==='cal'||ws==='dev'||ws==='more')?'none':'';
   if(ws==='dash'){view='dash';render();musLoad();repLoad();lblLoad();return load()}
   if(ws==='reports'){view='reports';RPT.edit=null;render();lblLoad();return Promise.all([repLoad(),load()])}
-  if(ws==='seer'){view='seer';render();lblLoad();return Promise.all([repLoad(),load()])}
+  if(ws==='seer'){view='seer';render();lblLoad();musLoad();return Promise.all([repLoad(),load()])}
   if(ws==='cal'){view='calx';render();musLoad();lblLoad();return load()}
   if(ws==='dev'){view='dev';render();return Promise.resolve()}
   if(ws==='more'){view='more';render();return Promise.resolve()}
@@ -3244,6 +3244,11 @@ function smBuild(){var R=smRange(),cards={},reps=smReplies(),today=isoToday();va
   (REP||[]).forEach(function(r){var d=String(r.date||'');if(d<coldA||d>R.b)return;
     smSplit(r,function(h,u){var c=card(h),b=bucket(c,h.sub);if(d>=R.a)b.ups.push(u);else b.old.push(u);if(!c.last||d>c.last)c.last=d})});
   ((D&&D.tasks)||[]).forEach(function(t){var h=smWhat(t.forName)||{r:9,card:'Unsorted',sub:'',board:'both',tag:''};if(h.board==='plus'&&/(^|[^a-z])label([^a-z]|$)/i.test((t.task||'')+' '+(t.notes||'')))h=Object.assign({},h,{board:'label'});var c=card(h);bucket(c,h.sub).tasks.push(t);if(t.due&&t.due<today)c.od=(c.od||0)+1});
+  /* INNRVZN Music sheet, PROJECTS tab: unfinished tasks sit on the artist's card, nested under their project */
+  ((typeof MUS!=='undefined'&&MUS&&MUS.tasks)||[]).forEach(function(t){if(!t.artist||!t.task||/done|cancel/i.test(t.status||''))return;
+    var h=smWhat(t.artist);if(!h||h.board!=='label')h={r:4,card:t.artist,sub:'',board:'label',kind:'Artist',tag:t.artist};
+    var due=String(t.due||'').trim(),iso=/^\d{4}-\d\d-\d\d/.test(due)?due.slice(0,10):(due&&!isNaN(new Date(due))?smIso(new Date(due)):'');
+    var c=card(h);bucket(c,t.project||h.sub).tasks.push({row:'m'+t.row,mrow:t.row,task:t.task,owner:t.owner||'',due:iso,st:t.status||''})});
   return Object.keys(cards).map(function(k){var c=cards[k],all=[c].concat(Object.keys(c.subs).map(function(s){return c.subs[s]}));
     c.nUp=all.reduce(function(n,b){return n+b.ups.length},0);c.nOld=all.reduce(function(n,b){return n+b.old.length},0);c.nTk=all.reduce(function(n,b){return n+b.tasks.length},0);
     c.od=all.reduce(function(n,b){return n+b.tasks.filter(function(t){return t.due&&t.due<today}).length},0);
@@ -3253,7 +3258,7 @@ function smBuild(){var R=smRange(),cards={},reps=smReplies(),today=isoToday();va
 function smUpHtml(u){var d=new Date(u.date+'T00:00:00'),day=isNaN(d)?u.date:d.toLocaleDateString(undefined,{weekday:'short'});
   var who=String(u.by||'').split(' ')[0];var t=esc(u.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">link</a>');return'<div class="sm-up"><b>'+esc(day)+' · '+esc(who)+'</b>'+t+'</div>'}
 function smTkHtml(t){var today=isoToday(),od=t.due&&t.due<today,dd=t.due?new Date(t.due+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
-  return'<label class="sm-tk'+(od?' od':'')+'"><input type="checkbox" data-smdone="'+t.row+'" title="Mark done"><span>'+esc(t.task)+' <span class="w">· '+esc(String(t.owner||'').split(',')[0])+(dd?' · '+(od?'overdue '+dd:dd):'')+'</span></span></label>'}
+  return'<label class="sm-tk'+(od?' od':'')+'"><input type="checkbox" '+(t.mrow!=null?'data-smmdone="'+t.mrow+'" data-smmtask="'+esc(t.task)+'"':'data-smdone="'+t.row+'"')+' title="Mark done"><span>'+esc(t.task)+' <span class="w">· '+(t.st&&!/not started/i.test(t.st)?esc(t.st)+' · ':'')+esc(String(t.owner||'').split(',')[0])+(dd?' · '+(od?'overdue '+dd:dd):'')+'</span></span></label>'}
 function smBlock(b,key,lim){var ups=b.ups.slice().reverse(),olds=b.old.slice().reverse(),h='',all=SM.more[key];
   if(ups.length){h+='<div class="sm-lab">Updates · '+ups.length+'</div>'+(all?ups:ups.slice(0,lim)).map(smUpHtml).join('')}
   else if(olds.length&&lim){h+='<div class="sm-lab">Earlier, no reply yet</div>'+(all?olds:olds.slice(0,2)).map(smUpHtml).join('')}
@@ -3297,5 +3302,8 @@ document.addEventListener('click',function(e){if(WS!=='seer')return;var t=e.targ
 document.addEventListener('change',function(e){if(WS!=='seer')return;var c=e.target.closest('[data-smdone]');if(!c)return;var row=+c.dataset.smdone;c.disabled=true;
   var tk=((D&&D.tasks)||[]).filter(function(t){return t.row===row})[0];run('completeTask',row,tk?tk.task:'').then(function(){if(D&&D.tasks)D.tasks=D.tasks.filter(function(t){return t.row!==row});toast('Task done');render()}).catch(function(err){c.checked=false;c.disabled=false;toast(err.message||'Could not update the task')})});
 document.addEventListener('input',function(e){if(WS!=='seer'||!e.target.matches('[data-smq]'))return;SM.q=e.target.value;clearTimeout(SM._qt);SM._qt=setTimeout(function(){render();var q=document.querySelector('[data-smq]');if(q){q.focus();q.selectionStart=q.selectionEnd=q.value.length}},200)});
+
+document.addEventListener('change',function(e){if(WS!=='seer')return;var c=e.target.closest('[data-smmdone]');if(!c)return;var row=+c.dataset.smmdone,tk=c.dataset.smmtask;c.disabled=true;
+  run('musicSet',row,tk,'status','Done').then(function(){(MUS&&MUS.tasks||[]).forEach(function(t){if(t.row===row)t.status='Done'});toast('Task done');render()}).catch(function(err){c.checked=false;c.disabled=false;toast(err.message||'Could not update the task')})});
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}if(v&&v.readyState>=2)go();else if(v){v.addEventListener("loadeddata",go,{once:true});setTimeout(go,700)}})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
