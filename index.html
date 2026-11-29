@@ -851,6 +851,27 @@ body.mob.typing #rptP,body.mob.typing #rptF.rfil2,body.mob.typing #rptH,body.mob
 /* phones: tab bar always sits on the bottom edge (it hides while typing instead of riding the keyboard) */
 body.mob #mobbar{transform:none!important;bottom:0!important}
 .rpgx{margin-right:8px}.uppy-Dashboard--modal .uppy-Dashboard-inner{border-radius:16px!important}.uppy-Root{font-family:inherit!important}
+
+/* ===== phones: keyboard toolbar, bottom sheets, shrinking tab bar ===== */
+#kbbar{display:none}
+body.mob.kbd.kbrpt #kbbar{display:flex;position:fixed;left:0;right:0;top:var(--vvb,100vh);translate:0 -100%;z-index:9400;gap:4px;padding:5px 8px;background:var(--solid);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+#kbbar button{flex:1;min-height:38px;border:0;border-radius:10px;background:var(--chip);color:var(--text);font:inherit;font-size:15px;font-weight:650}
+#kbbar button.post{flex:1.6;background:var(--acc);color:#fff;font-size:13px}
+#kbbar button:active{transform:scale(.95)}
+body.mob.kbd.kbrpt #rptT{scroll-margin-bottom:60px}
+body.mob #uppick,body.mob.rpgopen .rpgbar{position:fixed!important;left:0!important;right:0!important;top:var(--vvb,100vh)!important;bottom:auto!important;translate:0 -100%;width:auto!important;max-width:none!important;min-width:0!important;border-radius:18px 18px 0 0!important;padding:8px 6px calc(10px + env(safe-area-inset-bottom))!important;z-index:9600!important;box-shadow:0 -14px 40px rgba(0,0,0,.4)!important;max-height:70dvh;overflow:auto;background:var(--solid)!important}
+body.mob #uppick::before,body.mob.rpgopen .rpgbar::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+body.mob #uppick .ri{padding:11px 12px;font-size:14px}body.mob #uppick .upq{font-size:16px!important;padding:9px 10px!important}
+.rpgsh,.rpgdone{display:none}
+body.mob .rpgbar{display:none!important}body.mob.rpgopen .rpgbar{display:flex!important;flex-direction:column;align-items:stretch;gap:10px}
+body.mob.rpgopen .rpgsh{display:block;font-weight:650;padding:0 8px}body.mob.rpgopen .rpgdone{display:block;margin:4px 6px 0;min-height:42px;font-size:14px}
+body.mob.rpgopen .rpgbar .seg{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px}body.mob.rpgopen .rpgbar input{font-size:16px;width:100%;box-sizing:border-box}
+body.mob.rpgopen .rpgtags{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px}
+body.mob.rpgopen::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9550}
+.rpgfbtn{margin:0 0 8px}
+body.mob #mobbar{transition:padding .18s ease}body.mob #mobbar button span{transition:opacity .15s}
+body.mob.mobmin #mobbar{padding-top:2px!important;padding-bottom:calc(2px + env(safe-area-inset-bottom))!important}
+body.mob.mobmin #mobbar button span{display:none!important}body.mob.mobmin #mobbar button{padding:5px 0!important}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -2964,10 +2985,11 @@ function rpgPeriod(){var t=today(),iso=gIso,dw=(t.getDay()+6)%7,mon=new Date(t.g
   case'week':return[iso(mon),iso(new Date(mon.getTime()+6*864e5))];case'lweek':var lm=new Date(mon.getTime()-7*864e5);return[iso(lm),iso(new Date(lm.getTime()+6*864e5))];
   case'month':return[iso(new Date(t.getFullYear(),t.getMonth(),1)),iso(new Date(t.getFullYear(),t.getMonth()+1,0))];case'lmonth':return[iso(new Date(t.getFullYear(),t.getMonth()-1,1)),iso(new Date(t.getFullYear(),t.getMonth(),0))]}return null}
 function rpgBar(tags){RPG.tags=RPG.tags||[];var P=[['','Any time'],['today','Today'],['yday','Yesterday'],['week','This week'],['lweek','Last week'],['month','This month'],['lmonth','Last month']];
-  return'<div class="bar rpgbar"><span class="seg">'+P.map(function(x){return'<button class="chip'+((RPG.per||'')===x[0]?' on':'')+'" data-rpper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</span>'+
+  var nF=(RPG.per?1:0)+RPG.tags.length;
+  return(document.body.classList.contains('mob')?'<button class="chip rpgfbtn'+(nF?' on':'')+'" data-rpgsheet>⚲ Filters'+(nF?' ('+nF+')':'')+'</button>':'')+'<div class="bar rpgbar"><div class="rpgsh">Filter reports</div><span class="seg">'+P.map(function(x){return'<button class="chip'+((RPG.per||'')===x[0]?' on':'')+'" data-rpper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</span>'+
     '<span class="rpgtags">'+RPG.tags.map(function(t){return'<span class="chip on" data-rptx="'+esc(t)+'" title="Remove">'+pDot(t)+'#'+esc(t)+' ✕</span>'}).join('')+
     '<input list="rpgTL" data-rptadd placeholder="'+(RPG.tags.length?'+ another #':'# filter (add several)')+'" autocomplete="off"><datalist id="rpgTL">'+tags.filter(function(t){return RPG.tags.indexOf(t)<0}).map(function(t){return'<option value="'+esc(t)+'">'}).join('')+'</datalist></span>'+
-    (RPG.tags.length>1?'<span class="m">reports tagged with all of these</span>':'')+'</div>'}
+    (RPG.tags.length>1?'<span class="m">reports tagged with all of these</span>':'')+'<button class="b p rpgdone" data-rpgsheet>Show reports</button></div>'}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rpper],[data-rptx]');if(!b)return;if(b.dataset.rpper!=null){RPG.per=b.dataset.rpper;RPG.n=25;return render()}
   RPG.tags=(RPG.tags||[]).filter(function(t){return t!==b.dataset.rptx});RPG.n=25;render()});
 function rpgAdd(inp){var v=String(inp.value||'').replace(/^#/,'').replace(/_/g,' ').trim();if(!v)return;var hit=((REP||[]).reduce(function(a,r){return a.concat(r.tags)},[])).filter(function(t){return eqN(t,v)})[0]||v;
@@ -3105,12 +3127,41 @@ function upAsk(cand,anchor,cb){var old=document.getElementById('uppick');if(old)
   var row=function(x,i){return'<div class="ri" data-upi="'+i+'"><span>'+esc(x.label)+'</span><span class="m">'+esc(UPL[x.r]==='sub'?'sub-project':UPL[x.r])+'</span></div>'};
   var list=cand.slice(),draw=function(){box.querySelector('.uplist').innerHTML=list.map(row).join('')+'<div class="ri" data-upi="u"><span class="m">Unsorted files</span><span class="m">Files › Unsorted</span></div>'};
   box.innerHTML='<div class="m" style="padding:5px 10px 4px;font-size:10.5px">Where should these files go?</div><input class="upq" placeholder="Search projects…" autocomplete="off" style="width:calc(100% - 12px);margin:0 6px 4px;box-sizing:border-box;font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--text)"><div class="uplist"></div>';
-  document.body.appendChild(box);draw();var r=anchor.getBoundingClientRect();if(window.fuPlace)fuPlace(box,{x:r.left,y:r.top,w:r.width,h:r.height},'fixed','top-start');else{box.style.left=Math.max(8,r.left)+'px';box.style.top=Math.max(8,r.top-box.offsetHeight-8)+'px'}
+  document.body.appendChild(box);draw();var r=(anchor||document.body).getBoundingClientRect();if(window.fuPlace)fuPlace(box,{x:r.left,y:r.top,w:r.width,h:r.height},'fixed','top-start');else{box.style.left=Math.max(8,r.left)+'px';box.style.top=Math.max(8,r.top-box.offsetHeight-8)+'px'}
   var q=box.querySelector('.upq');q.addEventListener('input',function(){list=q.value.trim()?upAll(q.value):cand.slice();draw()});setTimeout(function(){q.focus()},30);
   var fin=function(d){box.remove();document.removeEventListener('mousedown',out,true);cb(d)},out=function(e){if(!box.contains(e.target))fin(null)};
   box.addEventListener('mousedown',function(e){var it=e.target.closest('[data-upi]');if(!it)return;e.preventDefault();var i=it.dataset.upi;fin(i==='u'?{r:9,code:'unsorted',label:'Unsorted files'}:list[+i])});
   q.addEventListener('keydown',function(e){if(e.key==='Escape')fin(null);if(e.key==='Enter'&&list[0]){e.preventDefault();fin(list[0])}});
   setTimeout(function(){document.addEventListener('mousedown',out,true)},0)}
 document.addEventListener('click',function(e){if(e.target.id==='upChange'){e.preventDefault();UPPY.getPlugin('Dashboard').closeModal();var ta=document.getElementById('rptT');if(ta)uppyOpen(ta,true)}},true);
+
+/* ===== phones: keyboard toolbar (☐ # @ 📎 Post above the keyboard) ===== */
+(function(){var vv=window.visualViewport,root=document.documentElement;
+  function vvb(){root.style.setProperty('--vvb',(vv?vv.offsetTop+vv.height:innerHeight)+'px')}
+  if(vv){vv.addEventListener('resize',vvb);vv.addEventListener('scroll',vvb)}addEventListener('resize',vvb);vvb();
+  var bar=document.createElement('div');bar.id='kbbar';
+  bar.innerHTML='<button data-kb="task" title="New task">☐</button><button data-kb="#" title="Tag">#</button><button data-kb="@" title="Mention">@</button><button data-kb="file" title="Attach">📎</button><button class="post" data-kb="post">Post</button>';
+  document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar)});if(document.body)document.body.appendChild(bar);
+  function track(){var a=document.activeElement;document.body.classList.toggle('kbrpt',!!(a&&a.id==='rptT'))}
+  document.addEventListener('focusin',track);document.addEventListener('focusout',function(){setTimeout(track,60)});
+  bar.addEventListener('mousedown',function(e){e.preventDefault()});bar.addEventListener('touchstart',function(e){if(e.target.closest('button'))e.preventDefault()},{passive:false});
+  function ins(ta,txt,lineStart){var p=ta.selectionStart,v=ta.value,b=v.slice(0,p);if(lineStart){var ls=b.lastIndexOf('\n')+1;if(b.slice(ls).trim()){txt='\n'+txt}}else if(b&&!/\s$/.test(b))txt=' '+txt;
+    ta.value=b+txt+v.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=p+txt.length;ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()}
+  function act(e){var b=e.target.closest('[data-kb]');if(!b)return;e.preventDefault();var ta=document.getElementById('rptT');if(!ta)return;var k=b.dataset.kb;
+    if(k==='task')ins(ta,'☐ ',true);else if(k==='#'||k==='@')ins(ta,k,false);
+    else if(k==='file'){var a=document.querySelector('[data-rattach]');if(a)a.click()}else if(k==='post'){ta.blur();var s=document.getElementById('rptS');if(s)s.click()}}
+  bar.addEventListener('touchend',act);bar.addEventListener('click',function(e){if(!e.sourceCapabilities||!e.sourceCapabilities.firesTouchEvents)act(e)});
+})();
+/* ===== phones: reports filters as a bottom sheet ===== */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rpgsheet]');if(b){e.preventDefault();document.body.classList.toggle('rpgopen')}
+  else if(document.body.classList.contains('rpgopen')&&!e.target.closest('.rpgbar')&&e.isTrusted&&e.target===document.body)document.body.classList.remove('rpgopen')});
+document.addEventListener('touchstart',function(e){if(document.body.classList.contains('rpgopen')&&!e.target.closest('.rpgbar')&&!e.target.closest('[data-rpgsheet]'))document.body.classList.remove('rpgopen')},{passive:true});
+/* ===== phones: tab bar shrinks while scrolling down, grows back scrolling up ===== */
+(function(){var last=0;document.addEventListener('scroll',function(e){if(!document.body.classList.contains('mob'))return;var t=e.target===document?document.scrollingElement:e.target;if(!t||t.scrollTop==null||t.tagName==='TEXTAREA')return;
+  var y=t.scrollTop,d=y-last;last=y;if(Math.abs(d)<6)return;document.body.classList.toggle('mobmin',d>0&&y>40)},{capture:true,passive:true})})();
+/* ===== Safari / Android bar colour follows the app theme ===== */
+(function(){var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
+  function set(){var c=getComputedStyle(document.body||document.documentElement).backgroundColor;if(!c||c==='rgba(0, 0, 0, 0)')c=getComputedStyle(document.documentElement).getPropertyValue('--solid').trim();if(c)m.content=c}
+  new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});addEventListener('load',set);setTimeout(set,500)})();
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}if(v&&v.readyState>=2)go();else if(v){v.addEventListener("loadeddata",go,{once:true});setTimeout(go,700)}})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
