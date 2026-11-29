@@ -792,6 +792,11 @@ body.mob #rptPane .panehd[style*=margin-top]{flex-wrap:nowrap;align-items:center
 body.mob #rptPane .panehd[style*=margin-top] [data-ws=reports]{margin-left:auto;white-space:nowrap;padding:4px 10px!important;font-size:12px}
 body.mob #gsbtn~#gsbtn,body.mob .gsbtn~.gsbtn{display:none!important}
 body.mob .rpgbar .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}body.mob .rpgbar .seg::-webkit-scrollbar{display:none}body.mob .rpgbar .seg .chip{flex:none}body.mob .rpgtags input{min-width:0;flex:1}body.mob .rpgtags{width:100%}
+/* phones: compact suggestion box, 4 items */
+body.mob .rsug{min-width:0!important;width:auto;max-width:72vw;padding:3px!important;border-radius:11px!important}
+body.mob .rsug .ri{padding:4px 8px!important;font-size:12px;gap:8px;border-radius:7px}
+body.mob .rsug .ri .m{font-size:10px;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.mob .rsug .ri:nth-child(n+5){display:none}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><script src="config.js"></script><script src="sheets_api.js"></script></head><body><div id="signin"><img data-lg="w" src="logo_word_white.png" alt="INNRVZN"><h1>INNRVZN Seer</h1><p>Sign in with the Google account that has access to the INNRVZN sheet.</p><button id="signin-btn" onclick="window.__signin()">Sign in with Google</button><div id="signin-msg"></div></div>
@@ -1452,7 +1457,7 @@ function sugPlace(ta,box){if(!box||box.style.display==='none'||ta.tagName!=='TEX
   var m=/[#@!][^\s#@!]*$/.exec(ta.value.slice(0,ta.selectionStart));if(!m)return;var c=caretXY(ta,m.index),par=box.offsetParent||ta.parentNode,pr=par.getBoundingClientRect(),tr=ta.getBoundingClientRect(),
     x=tr.left-pr.left+c.x+2,y=tr.top-pr.top+c.y,bw=box.offsetWidth,maxX=par.clientWidth-bw-4;
   box.style.right='auto';box.style.marginTop='0';box.style.left=Math.max(0,Math.min(x,maxX))+'px';box.style.top=(y+c.h+4)+'px'}
-function repSugShow(ta){var _r=repSugShow0(ta);try{sugPlace(ta,sugBox(ta))}catch(e){}return _r}
+function repSugShow(ta){var _r=repSugShow0(ta);try{if(document.body.classList.contains('mob')&&RPT.sug&&RPT.sug.length>4){RPT.sug=RPT.sug.slice(0,4);var bx=sugBox(ta);if(bx)[].slice.call(bx.children,4).forEach(function(c){c.remove()})}}catch(e){}try{sugPlace(ta,sugBox(ta))}catch(e){}return _r}
 function repSugShow0(ta){RPT.ta=ta;var pos=ta.selectionStart,m=/[#@!][^\s#@!]*$/.exec(ta.value.slice(0,pos)),box=sugBox(ta);if(!box)return;
   if(!m){RPT.sug=[];box.style.display='none';return}
   if(m[0][0]==='!'){if(m.index>0&&!/\s/.test(ta.value[m.index-1])){RPT.sug=[];box.style.display='none';return}
