@@ -583,7 +583,7 @@ body.mob .calnav .chip,body.mob [data-calnav]{min-height:36px;min-width:36px}
 body.mob #rply,body.mob #rhelp,body.mob .askbox{width:calc(100vw - 24px)!important}
 body.mob #rply .rpf .b,body.mob .askbox .b{min-height:44px;flex:1}
 body.mob #rply .rpf{position:sticky;bottom:0;background:var(--solid);padding-top:8px}
-body.mob .rsug .ri{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+body.mob .rsug .ri{min-height:0;display:flex;align-items:center;justify-content:space-between}
 @media (max-width:360px){body.mob header{gap:6px;padding-left:10px;padding-right:10px}body.mob header .b{padding-left:8px;padding-right:8px}body.mob .rrow{padding:10px 11px!important}}
 @media (orientation:landscape) and (max-height:500px){body.mob #dr,body.mob #rply,body.mob #rhelp{max-height:86dvh!important;height:auto!important}}
 
@@ -829,6 +829,22 @@ body.mob #tagpop .tpb .chip{font-size:11px!important;padding:4px 7px!important}b
 body.mob .rsug .ri{font-size:10.5px!important;padding:3px 7px!important}body.mob .rsug .ri .m{font-size:9px!important}
 body.mob #tagpop .tpb .chip{font-size:10.5px!important;padding:3px 7px!important}body.mob #tagpop .tpq{font-size:9px!important}
 #tagpop .tpb .chip{gap:14px}#tagpop .tpb .chip .m{font-size:9.5px;white-space:nowrap}
+/* phone full-screen composer */
+.rfdone{display:none!important}
+body.mob #rptPane.rfull{position:fixed!important;left:0;right:0;top:0;z-index:400;margin:0!important;border-radius:0!important;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px!important;overflow:hidden;box-sizing:border-box}
+body.mob #rptPane.rfull .rfdone{display:inline-flex!important;margin-left:8px}
+body.mob #rptPane.rfull .rhlink{margin-left:auto}
+body.mob #rptPane.rfull .rptW{flex:1 1 auto;min-height:0}
+body.mob #rptPane.rfull #rptT{height:100%!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+body.mob #rptPane.rfull>*:not(.panehd):not(.rptW):not(.bar):not(#rptF.rfil2):not(.rcc){display:none!important}
+body.mob #rptPane.rfull>.panehd[style*=margin-top],body.mob #rptPane.rfull>#rptF:not(.rfil2){display:none!important}
+body.mob #rptPane.rfull .bar{flex:none;margin-top:8px!important}
+body.mob #rptPane.rfull .bar #rptP{max-height:22vh;overflow-y:auto}
+body.mob #rptPane.rfull .rcc{flex:none}
+body.mob.rfopen #mobbar{display:none!important}
+body.mob.rfopen{overflow:hidden}
+body.mob #rptPane.rfull{background:radial-gradient(120% 60% at 0% 0%,color-mix(in srgb,var(--acc) 12%,transparent),transparent 60%),var(--solid,#14101f)!important;box-shadow:none!important}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><script src="config.js"></script><script src="sheets_api.js"></script></head><body><div id="signin"><img data-lg="w" src="logo_word_white.png" alt="INNRVZN"><h1>INNRVZN Seer</h1><p>Sign in with the Google account that has access to the INNRVZN sheet.</p><button id="signin-btn" onclick="window.__signin()">Sign in with Google</button><div id="signin-msg"></div></div>
@@ -1474,7 +1490,7 @@ function reportBox(full){
   var tagf=RPT.tag?'<span class="chip on rtagf" data-rptagx title="Clear tag filter">'+pDot(RPT.tag)+'#'+esc(RPT.tag)+' ✕</span>':'<span class="rtagw"><input id="rptTQ" placeholder="# filter" autocomplete="off"></span>';
   var seg='<span class="seg">'+[['all','All'],['me','For me'+(repUnread().length?' ('+repUnread().length+')':'')],['mine','My reports']].map(function(x){return'<button class="chip'+(f===x[0]?' on':'')+'" data-rpf="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</span>'+tagf;
   var y0=gIso(new Date(Date.now()-864e5));if(!RPT.tag)list=list.filter(function(r){return String(r.date)>=y0});var feed=REP===null?'<div class="m">Loading reports…</div>':(list.slice(0,RPT.tag?30:60).map(repRow).join('')||'<div class="empty">'+(RPT.tag?'No reports for this tag.':'No reports today or yesterday.')+' <a data-ws="reports" style="color:var(--acc);cursor:pointer">See all reports</a></div>');
-  return'<div class="pane" id="rptPane"><div class="panehd"><b>Report</b><a class="mobonly rhlink" data-rhopen>How to write a report ›</a><span class="m">Seer-wide: artists, songs, clients and people</span></div>'+weekStrip()+
+  return'<div class="pane" id="rptPane"><div class="panehd"><b>Report</b><a class="mobonly rhlink" data-rhopen>How to write a report ›</a><button class="b mi rfdone" data-rfclose>Done</button><span class="m">Seer-wide: artists, songs, clients and people</span></div>'+weekStrip()+
     (function(){var ds=doneSug();return ds.length?'<div class="gchips dsugs" style="margin:0 0 8px"><span class="m">Finished this week:</span>'+ds.map(function(h,i){return'<button class="chip" data-dsug="'+i+'">✓ '+esc(h.task)+(h.forName?' · '+esc(h.forName):'')+'</button>'}).join('')+'</div>':''})()+'<div id="rptF" class="rfil2"></div><div style="position:relative" class="rptW"><div id="rptHL" aria-hidden="true">'+rptHLhtml(RPT.text)+'</div><textarea id="rptT" rows="3" placeholder="'+(document.body.classList.contains('mob')?'What happened? Start with #project':'What happened? One line per item.&#10;#Sony&#10;approved the deck&#10;#Task&#10;send rate card @Ashley fri&#10;#Meeting&#10;call with brand team thu 3pm @Geo&#10;(blank line, then the next #project)   Ctrl+Enter to post')+'">'+esc(RPT.text)+'</textarea><div id="rptS" class="rsug"></div></div><div class="rcc'+(RPT.cc||RPT.ccOn?' on':'')+'"><b>CC</b><input id="rptCC" placeholder="@name, @name (gets an email copy)" autocomplete="off" value="'+esc(RPT.cc||'')+'"><div id="rptCCS" class="rsug"></div></div><div id="rptH" class="ghint"></div><div id="rptC" class="gchips"></div>'+
     '<div class="bar" style="margin:8px 0 0;align-items:center"><div id="rptP" style="flex:1;display:flex;gap:6px;flex-wrap:wrap;min-width:200px">'+repPrev()+'</div><button class="b mi mobonly" data-ccshow>+ CC</button><button class="b mi mobonly" data-dtshow>'+(RPT.date===isoToday()?'Today':esc(fmt(parseDue(RPT.date))))+' ▾</button><input type="date" id="rptD" value="'+esc(RPT.date)+'" style="min-width:0;width:auto"><button class="b" data-rattach title="Attach a file (or drop / paste it into the text)">📎</button><button class="b mi" id="rptDrL" title="Your saved drafts (any device)">Drafts'+(drList().length?' ('+drList().length+')':'')+'</button><button class="b" id="rptDr" title="Save and finish later, on any device">Draft</button><button class="b" id="rptB">Report</button></div>'+
     (full?'</div>':'<div class="panehd" style="margin-top:14px"><b style="font-size:13px">Today &amp; yesterday</b>'+seg+'<button class="b mi" data-ws="reports">All reports →</button></div><div id="rptF">'+feed+'</div></div>')}
@@ -2924,5 +2940,18 @@ var _rptHelp0=rptHelp;rptHelp=function(ta){if(document.body.classList.contains('
 /* phones: Draft lives inside the Drafts menu */
 var _drMenu0=drMenu;drMenu=function(btn){_drMenu0(btn);var m=document.getElementById('drmenu');if(m&&document.body.classList.contains('mob'))m.insertAdjacentHTML('afterbegin','<div class="ri" data-drsave><span><b>Save what I wrote as a draft</b></span></div>')};
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-drsave]')){var m=document.getElementById('drmenu');if(m)m.remove();rptDraftSave()}});
+
+/* ===== phones: the report box opens as a full-screen composer ===== */
+function rfSize(){var pn=document.getElementById('rptPane');if(!pn||!pn.classList.contains('rfull'))return;var vv=window.visualViewport;
+  pn.style.top=(vv?vv.offsetTop:0)+'px';pn.style.height=(vv?vv.height:innerHeight)+'px'}
+function rfOpen(){if(!document.body.classList.contains('mob'))return;var pn=document.getElementById('rptPane');if(!pn||pn.classList.contains('rfull'))return;
+  pn.classList.add('rfull');document.body.classList.add('rfopen');rfSize();setTimeout(rfSize,250);setTimeout(rfSize,600)}
+function rfClose(){var pn=document.getElementById('rptPane');if(!pn)return;pn.classList.remove('rfull');pn.style.top='';pn.style.height='';document.body.classList.remove('rfopen');
+  var ta=document.getElementById('rptT');if(ta){ta.blur();if(window.rptGrow)rptGrow(ta)}}
+document.addEventListener('focusin',function(e){if(e.target&&e.target.id==='rptT')rfOpen()});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-rfclose]')){e.preventDefault();rfClose()}});
+if(window.visualViewport){visualViewport.addEventListener('resize',rfSize);visualViewport.addEventListener('scroll',rfSize)}
+/* growing the box must not move anything while it is full-screen */
+var _rptGrow0=rptGrow;rptGrow=function(ta){var pn=document.getElementById('rptPane');if(pn&&pn.classList.contains('rfull'))return;return _rptGrow0(ta)};
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}if(v&&v.readyState>=2)go();else if(v){v.addEventListener("loadeddata",go,{once:true});setTimeout(go,700)}})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
