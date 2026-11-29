@@ -3243,7 +3243,7 @@ function smBuild(){var R=smRange(),cards={},reps=smReplies(),today=isoToday();va
   function bucket(c,sub){if(!sub)return c;return c.subs[sub]||(c.subs[sub]={name:sub,ups:[],old:[],tasks:[]})}
   (REP||[]).forEach(function(r){var d=String(r.date||'');if(d<coldA||d>R.b)return;
     smSplit(r,function(h,u){var c=card(h),b=bucket(c,h.sub);if(d>=R.a)b.ups.push(u);else b.old.push(u);if(!c.last||d>c.last)c.last=d})});
-  ((D&&D.tasks)||[]).forEach(function(t){var h=smWhat(t.forName)||{r:9,card:'Unsorted',sub:'',board:'both',tag:''};var c=card(h);bucket(c,h.sub).tasks.push(t);if(t.due&&t.due<today)c.od=(c.od||0)+1});
+  ((D&&D.tasks)||[]).forEach(function(t){var h=smWhat(t.forName)||{r:9,card:'Unsorted',sub:'',board:'both',tag:''};if(h.board==='plus'&&/label/i.test((t.task||'')+' '+(t.notes||'')))h=Object.assign({},h,{board:'label'});var c=card(h);bucket(c,h.sub).tasks.push(t);if(t.due&&t.due<today)c.od=(c.od||0)+1});
   return Object.keys(cards).map(function(k){var c=cards[k],all=[c].concat(Object.keys(c.subs).map(function(s){return c.subs[s]}));
     c.nUp=all.reduce(function(n,b){return n+b.ups.length},0);c.nOld=all.reduce(function(n,b){return n+b.old.length},0);c.nTk=all.reduce(function(n,b){return n+b.tasks.length},0);
     c.od=all.reduce(function(n,b){return n+b.tasks.filter(function(t){return t.due&&t.due<today}).length},0);
@@ -3260,12 +3260,12 @@ function smBlock(b,key,lim){var ups=b.ups.slice().reverse(),olds=b.old.slice().r
   var tk=b.tasks.slice().sort(function(x,y){return String(x.due||'9').localeCompare(String(y.due||'9'))});
   if(tk.length)h+='<div class="sm-lab">Pending · '+tk.length+'</div>'+(all?tk:tk.slice(0,lim||4)).map(smTkHtml).join('');
   if(!all&&(ups.length>lim||tk.length>(lim||4)))h+='<button class="sm-more" data-smmore="'+esc(key)+'">Show all</button>';return h}
-function smCard(c){var subs=Object.keys(c.subs).map(function(k){return c.subs[k]});
+function smCard(c,ix){var subs=Object.keys(c.subs).map(function(k){return c.subs[k]});
   var fl=(c.od?'<span class="sm-pill od">'+c.od+' overdue</span>':'')+(c.cold?'<span class="sm-pill cold">Cold, no reply yet</span>':'')+(c.quiet?'<span class="sm-pill quiet">No update this week</span>':'');
   var opts=c.tag?['<option value="">'+esc(c.name)+'</option>'].concat(subs.map(function(s){return'<option value="'+esc(s.name)+'">› '+esc(s.name)+'</option>'})).join(''):'';
   return'<div class="sm-card'+(c.od?' od':c.cold?' cold':'')+'" data-smkey="'+esc(c.key)+'"><div class="sm-hd"><span class="sm-nm" data-smopen="'+esc(c.name)+'">'+esc(c.name)+'</span><span class="sm-meta">'+esc([c.code,c.kind].filter(Boolean).join(' · '))+'</span></div>'+
     (fl?'<div class="sm-flags">'+fl+'</div>':'')+smBlock(c,c.key,3)+subs.map(function(s){return'<div class="sm-sub"><span class="sm-subn">› '+esc(s.name)+'</span>'+smBlock(s,c.key+'>'+s.name,2)+'</div>'}).join('')+
-    (c.tag?'<div class="sm-cmp"><textarea data-smta placeholder="Next steps for '+esc(c.name)+' (☐ for a task, @ to mention)"></textarea><div class="sm-row">'+(subs.length?'<select data-smsub>'+opts+'</select>':'')+
+    (c.tag?'<div class="sm-cmp"><textarea id="smT'+ix+'" data-smta placeholder="Next steps for '+esc(c.name)+' (☐ for a task, @ to mention)"></textarea><div class="sm-row">'+(subs.length?'<select data-smsub>'+opts+'</select>':'')+
       (c.replied?'<span class="sm-rep">Replied '+esc(c.replied)+'</span>':'')+'<button class="b p" data-smpost="'+esc(c.tag)+'">Post</button></div></div>':'<div class="sm-rep">Tag these to move them onto a project.</div>')+'</div>'}
 function renderSeer(v){if(REP===null){repLoad();v.innerHTML='<div class="empty">Loading reports…</div>';return}if(!D){load();v.innerHTML='<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>';return}
   var keep={},ae=document.activeElement;document.querySelectorAll('[data-smkey] textarea[data-smta]').forEach(function(t){if(t.value)keep[t.closest('[data-smkey]').dataset.smkey]=t.value});
@@ -3273,8 +3273,9 @@ function renderSeer(v){if(REP===null){repLoad();v.innerHTML='<div class="empty">
   var list=smBuild(),P=[['today','Today'],['week','This week'],['lweek','Last week'],['month','This month']];
   v.innerHTML='<div class="sm-top"><h2>Seer Mode</h2><span class="sm-seg"><button data-smboard="plus" class="'+(SM.board==='plus'?'on':'')+'">Plus</button><button data-smboard="label" class="'+(SM.board==='label'?'on':'')+'">Label</button></span><span class="sp"></span>'+
     P.map(function(x){return'<span class="chip'+(SM.per===x[0]?' on':'')+'" data-smper="'+x[0]+'">'+x[1]+'</span>'}).join('')+'<input data-smq placeholder="Find a project…" value="'+esc(SM.q)+'"></div>'+
-    (list.length?'<div class="sm-cols">'+list.map(smCard).join('')+'</div>':'<div class="sm-empty">All quiet on the '+(SM.board==='plus'?'Plus':'Label')+' board for this period.</div>');
+    (list.length?'<div class="sm-cols">'+list.map(function(c,ix){return smCard(c,ix)}).join('')+'</div>':'<div class="sm-empty">All quiet on the '+(SM.board==='plus'?'Plus':'Label')+' board for this period.</div>');
   Object.keys(keep).forEach(function(k){var c=v.querySelector('[data-smkey="'+CSS.escape(k)+'"] textarea');if(c)c.value=keep[k]});
+  v.querySelectorAll('textarea[data-smta]').forEach(function(t){if(SUGX.indexOf(t.id)<0)SUGX.push(t.id)});
   if(focusKey){var f=v.querySelector('[data-smkey="'+CSS.escape(focusKey)+'"] textarea');if(f){f.focus();f.selectionStart=f.selectionEnd=f.value.length}}}
 document.addEventListener('click',function(e){if(WS!=='seer')return;var t=e.target;
   var b=t.closest('[data-smboard]');if(b){SM.board=b.dataset.smboard;render();return}
