@@ -1772,9 +1772,10 @@ function repFiles(h){return h.replace(/\[📎 ([^\]]+)\]\((https?:\/\/[^)\s]+)\)
 function gCurTag(ta){var lines=ta.value.slice(0,ta.selectionStart).split('\n'),t='';for(var i=lines.length-1;i>=0;i--){var L=lines[i].trim();if(!L&&t==='')continue;var h=/^#([^\s#@]+)/.exec(L);if(h&&!GHDR[h[1].toLowerCase()]){var g=gTag(h[1]);if(!g||g.k!=='Label')return g?g.n:h[1].replace(/_/g,' ')}}
   var any=(ta.value.match(/#[^\s#@]+/g)||[]).map(function(x){return x.slice(1)}).filter(function(x){if(GHDR[x.toLowerCase()])return false;var g=gTag(x);return!g||g.k!=='Label'})[0];if(any){var g2=gTag(any);return g2?g2.n:any.replace(/_/g,' ')}
   if(ta.id==='rtT'&&typeof RTH!=='undefined'&&RTH&&RTH.length)return RTH[0];return''}
-function repUpload(files,ta){if(!window.pywebview){toast('File upload works in the desktop app');return}var tag=gCurTag(ta);if(!tag){toast('Type the #project first, then add the file under it');return}
+function repUpload(files,ta){if(!window.pywebview){toast('File upload works in the desktop app');return}var fl=[].slice.call(files);upResolve(ta).then(function(dest){if(dest)repUpload2(fl,ta,dest.code,dest.label)})}
+function repUpload2(files,ta,tag,label){
   [].slice.call(files).forEach(function(f){var safe=f.name.replace(/[\[\]()#@\n]/g,'-'),ph='[📎 uploading '+safe+'…]',pos=ta.selectionStart,v=ta.value;ta.value=v.slice(0,pos)+(pos&&!/\s$/.test(v.slice(0,pos))?' ':'')+ph+' '+v.slice(pos);ta.dispatchEvent(new Event('input',{bubbles:true}));
-    RPT.up=(RPT.up||0)+1;var rd=new FileReader();rd.onerror=function(){RPT.up--;toast('Could not read '+safe)};rd.onload=function(){run('reportUpload',tag,safe,rd.result,f.type||'').finally(function(){RPT.up=Math.max(0,RPT.up-1)}).then(function(o){ta.value=ta.value.replace(ph,'[📎 '+safe+']('+o.url+')');RPT.text=ta.value;ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Uploaded to '+tag+': '+safe)})
+    RPT.up=(RPT.up||0)+1;var rd=new FileReader();rd.onerror=function(){RPT.up--;toast('Could not read '+safe)};rd.onload=function(){run('reportUpload',tag,safe,rd.result,f.type||'').finally(function(){RPT.up=Math.max(0,RPT.up-1)}).then(function(o){ta.value=ta.value.replace(ph,'[📎 '+safe+']('+o.url+')');RPT.text=ta.value;ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Uploaded to '+(label||tag)+': '+safe)})
       .catch(function(err){ta.value=ta.value.replace(ph+' ','').replace(ph,'');RPT.text=ta.value;ta.dispatchEvent(new Event('input',{bubbles:true}));toast(err.message||'Upload failed')})};rd.readAsDataURL(f)})}
 document.addEventListener('dragover',function(e){if(e.target.id==='rptT'||e.target.id==='rtT'){e.preventDefault();e.target.classList.add('fdrop')}});
 document.addEventListener('dragleave',function(e){if(e.target.classList)e.target.classList.remove('fdrop')});
@@ -1782,11 +1783,10 @@ document.addEventListener('drop',function(e){var ta=e.target;if(!(ta.id==='rptT'
   if(document.caretPositionFromPoint){}repUpload(e.dataTransfer.files,ta)});
 document.addEventListener('paste',function(e){var ta=e.target;if(!(ta.id==='rptT'||ta.id==='rtT'))return;var fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){e.preventDefault();repUpload(fs,ta)}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rattach]');if(!b)return;var ta=document.getElementById('rptT');if(!ta)return;
-  if(!window.pywebview){toast('File upload works in the desktop app');return}var tag=gCurTag(ta);if(!tag){toast('Type the #project first, then add the file under it');return}
-  var pos=ta.selectionStart,ph='[📎 uploading…]';RPT.up=(RPT.up||0)+1;b.disabled=true;
-  run('reportPick',tag).then(function(o){var fs=(o&&o.files)||[];if(!fs.length)return;var v=ta.value,ins=fs.map(function(f){return'[📎 '+String(f.name).replace(/[\[\]()#@\n]/g,'-')+']('+f.url+')'}).join(' ');
-    ta.value=v.slice(0,pos)+(pos&&!/\s$/.test(v.slice(0,pos))?' ':'')+ins+' '+v.slice(pos);RPT.text=ta.value;ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Uploaded to '+tag+': '+fs.length+' file'+(fs.length===1?'':'s'))})
-   .catch(function(err){toast(err.message||'Upload failed')}).finally(function(){RPT.up=Math.max(0,RPT.up-1);b.disabled=false})});
+  if(!window.pywebview){toast('File upload works in the desktop app');return}var pos=ta.selectionStart;upResolve(ta,b).then(function(dest){if(!dest)return;var tag=dest.code,label=dest.label;RPT.up=(RPT.up||0)+1;b.disabled=true;
+  return run('reportPick',tag).then(function(o){var fs=(o&&o.files)||[];if(!fs.length)return;var v=ta.value,ins=fs.map(function(f){return'[📎 '+String(f.name).replace(/[\[\]()#@\n]/g,'-')+']('+f.url+')'}).join(' ');
+    ta.value=v.slice(0,pos)+(pos&&!/\s$/.test(v.slice(0,pos))?' ':'')+ins+' '+v.slice(pos);RPT.text=ta.value;ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Uploaded to '+label+': '+fs.length+' file'+(fs.length===1?'':'s'))})
+   .catch(function(err){toast(err.message||'Upload failed')}).finally(function(){RPT.up=Math.max(0,RPT.up-1);b.disabled=false})})});
 var RKC={t:0,m:{}};function repKindOf(n){if(Date.now()-RKC.t>3000){RKC.m={};repCands().forEach(function(c){var k=repNorm(c.n);if(!RKC.m[k])RKC.m[k]=c.k});RKC.t=Date.now()}return RKC.m[repNorm(n)]||''}
 function repTx(t){return repFiles(esc(t)).replace(/(^|\s)([#@][^\s#@]+)/g,function(_,a,b){var k=b[0]==='#'?repKindOf(b.slice(1).replace(/_/g,' ')):'';if(k==='Label')k='';return a+(k?'<span class="rck"><small>'+esc(k==='Account Manager'?'AM':k==='Campaign'?'Project':k)+'</small>':'')+'<span class="rc '+(b[0]==='#'?'ok':'pp')+'"'+(b[0]==='#'?' data-otag="'+esc(b.slice(1).replace(/_/g,' '))+'" title="Open #'+esc(b.slice(1).replace(/_/g,' '))+'"':'')+'>'+b.replace(/_/g,' ')+'</span>'+(k?'</span>':'')})}
 function repRow(r){var me=meName(),mn=r.people.some(function(p){return eqN(p,me)}),inv=repInvolves(r,me),sn=repSeen(r,me),dn=repDone(r,me);
@@ -2051,7 +2051,7 @@ function gWhen(s){var re=/\b(today|tomorrow|mon(?:day)?|tue(?:s|sday)?|wed(?:nes
   var w=m[1].toLowerCase(),d=null;if(/^(mon|tue|wed|thu|fri|sat|sun)/.test(w))d=mWhen(w.slice(0,3));else d=w==='today'||w==='tomorrow'?mWhen(w):/^\d+\/\d+$/.test(w)?(function(){var a=w.split('/'),t=today(),x=new Date(t.getFullYear(),a[0]-1,+a[1]);if(x<new Date(t.getFullYear(),t.getMonth()-2,1))x.setFullYear(x.getFullYear()+1);return x})():parseDue(w.replace('.','').replace(/([a-z])(\d)/,'$1 $2'));
   return d?{d:d,txt:m[0]}:null}
 function gTime(s){var m=/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(s);if(!m)return null;var h=+m[1],mi=m[2]||'00';if(h<1||h>12)return null;return{t:h+':'+mi+' '+m[3].toUpperCase(),txt:m[0]}}
-var GALIAS={migo:'emilio constantino'};function gPerson(tok){return gMemo('p|'+tok,function(){return gPerson0(tok)})}
+var GALIAS={migo:'emilio constantino',eli:'elijah salvosa',elijah:'elijah salvosa'};function gPerson(tok){return gMemo('p|'+tok,function(){return gPerson0(tok)})}
 function gPerson0(tok){var q=repNorm(tok),pe=(D&&D.people)||[];q=GALIAS[q]||q;return pe.filter(function(n){return n.toLowerCase()===q})[0]||(function(){var h=pe.filter(function(n){return n.toLowerCase().indexOf(q)===0||n.toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0})});return h.length===1?h[0]:null})()}
 function gTag(tok,exact){return gMemo('t|'+tok+'|'+(exact?1:0),function(){return gTag0(tok,exact)})}
 function gTag0(tok,exact){var q=repNorm(tok),cs=repCands(),ex=cs.filter(function(c){return c.n.toLowerCase()===q}),pk=TAGK[q];return(pk&&ex.filter(function(c){return(KFOLD[c.k]||c.k)===pk||c.k===pk})[0])||ex.filter(function(c){return c.k!=='Brand'&&c.k!=='Contact'})[0]||ex[0]||(exact?null:(function(){var h=cs.filter(function(c){return c.n.toLowerCase().indexOf(q)===0});return h.length===1?h[0]:null})())}
@@ -3059,23 +3059,58 @@ function upOne(file,tag,ta,onProg,nm){return new Promise(function(ok,no){var saf
   rd.onprogress=function(ev){if(ev.lengthComputable&&onProg)onProg(ev.loaded*.5,ev.total)};
   rd.onload=function(){if(onProg)onProg(file.size*.6,file.size);run('reportUpload',tag,safe,rd.result,file.type||'').then(function(o){var pos=ta.selectionStart,v=ta.value,ins='[📎 '+safe+']('+o.url+')';
     ta.value=v.slice(0,pos)+(pos&&!/\s$/.test(v.slice(0,pos))?' ':'')+ins+' '+v.slice(pos);RPT.text=ta.value;ta.dispatchEvent(new Event('input',{bubbles:true}));ok(o)},no)};rd.readAsDataURL(file)})}
-function uppyOpen(ta){var tag=gCurTag(ta);if(!tag){toast('Type the #project first, then add the file under it');return}
+function uppyOpen(ta,force){upResolve(ta,document.querySelector('[data-rattach]'),force).then(function(dest){if(dest)uppyOpen2(ta,dest.code,dest.label)})}
+function uppyOpen2(ta,tag,label){
   vload('uppy.min.js','uppy.min.css',{js:'https://cdn.jsdelivr.net/npm/uppy@4.13.3/dist/uppy.min.js',css:'https://cdn.jsdelivr.net/npm/uppy@4.13.3/dist/uppy.min.css'}).then(function(){var U=window.Uppy;
     if(UPPY){try{UPPY.destroy()}catch(e){}}
     UPPY=new U.Uppy({autoProceed:false,restrictions:{maxFileSize:50*1024*1024,maxNumberOfFiles:10}})
       .use(U.Dashboard,{inline:false,closeAfterFinish:true,proudlyDisplayPoweredByUppy:false,theme:document.documentElement.dataset.theme==='light'?'light':'dark',
-        note:'Saved to the '+tag+' folder in Drive. Up to 50 MB each'+(window.pywebview?' (bigger files: use "Pick from disk")':'')+'.',
+        note:'→ '+label+'  ·  up to 50 MB each'+(window.pywebview?' (bigger files: use "Pick from disk")':'')+'.',
         doneButtonHandler:function(){UPPY.getPlugin('Dashboard').closeModal()}});
     UPPY.addUploader(function(ids){return ids.reduce(function(pr,id){return pr.then(function(){var f=UPPY.getFile(id);UPPY.emit('upload-start',[f]);
       return upOne(f.data,tag,ta,function(a,b){UPPY.emit('upload-progress',UPPY.getFile(id),{uploader:'seer',bytesUploaded:a,bytesTotal:b})},f.name)
         .then(function(o){UPPY.emit('upload-success',UPPY.getFile(id),{status:200,body:o,uploadURL:o.url})},function(err){UPPY.emit('upload-error',UPPY.getFile(id),err)})})},Promise.resolve())
-      .then(function(){toast('Uploaded to '+tag)})});
+      .then(function(){toast('Uploaded to '+label)})});
     UPPY.getPlugin('Dashboard').openModal();
-    if(window.pywebview){setTimeout(function(){var bar=document.querySelector('.uppy-Dashboard-AddFiles-title');if(bar&&!document.getElementById('upPick'))bar.insertAdjacentHTML('afterend','<button id="upPick" class="b mi" style="margin-top:8px">Pick from disk (any size)</button>')},120)}
+    if(window.pywebview){setTimeout(function(){var bar=document.querySelector('.uppy-Dashboard-AddFiles-title');if(bar&&!document.getElementById('upPick'))bar.insertAdjacentHTML('afterend','<div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button id="upPick" class="b mi">Pick from disk (any size)</button><button id="upChange" class="b mi">Change folder</button></div>')},120)}
   }).catch(function(e){toast(e.message||'Could not open uploads')})}
 document.addEventListener('click',function(e){if(e.target.id==='upPick'){e.preventDefault();UPPY.getPlugin('Dashboard').closeModal();var b=document.querySelector('[data-rattach]');if(b){b.dataset.native='1';b.click()}}},true);
 /* 📎 opens the Uppy panel (the old native picker stays one click away) */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rattach]');if(!b)return;if(b.dataset.native==='1'){delete b.dataset.native;return}
   if(!window.pywebview)return;e.stopImmediatePropagation();e.preventDefault();var ta=document.getElementById('rptT');if(ta)uppyOpen(ta)},true);
+
+/* ===== upload destination: the most specific thing on the topic line, or ask ===== */
+var UPL={1:'sub',2:'project',3:'song',4:'artist',5:'client'};
+function upKind(n){n=String(n).replace(/_/g,' ');var c=((D&&D.campaigns)||[]).filter(function(x){return eqN(x.name,n)||eqN(x.code,n)})[0];
+  if(c)return c.parent?{r:1,code:'sub:'+c.name,label:c.parent+' › '+c.name}:{r:2,code:'project:'+c.name,label:c.name};
+  var so=(typeof LBL!=='undefined'&&LBL&&LBL.songs||[]).filter(function(x){return eqN(x.song,n)})[0];if(so)return{r:3,code:'song:'+so.song+'|'+(so.artist||''),label:(so.artist?so.artist+' › ':'')+so.song};
+  var k=repKindOf(n);if(k==='Artist')return{r:4,code:'artist:'+n,label:n};if(k==='Song')return{r:3,code:'song:'+n+'|',label:n};
+  var cl=((D&&D.clients)||[]).filter(function(x){return eqN(x.name,n)})[0];if(cl)return{r:5,code:'client:'+cl.name,label:cl.name+' (client folder)',cli:cl.name};return null}
+function upTopic(ta){var L=ta.value.slice(0,ta.selectionStart).split('\n');for(var i=L.length-1;i>=0;i--){var l=L[i].trim();if(!l&&i<L.length-1)break;var m=/^#([^\s#@!]+)/.exec(l);if(m&&!GHDR[m[1].toLowerCase()])return l}
+  return(ta.value.split('\n').filter(function(l){var m=/^#([^\s#@!]+)/.exec(l.trim());return m&&!GHDR[m[1].toLowerCase()]})[0]||'').trim()}
+function upResolve(ta,anchor,force){var topic=upTopic(ta),key=topic||'(none)';RPT.upDest=RPT.upDest||{};if(!force&&RPT.upDest[key])return Promise.resolve(RPT.upDest[key]);
+  var found=(topic.match(/#[^\s#@!]+/g)||[]).map(function(t){return upKind(t.slice(1))}).filter(Boolean);
+  if(!force&&found.length){var best=Math.min.apply(null,found.map(function(x){return x.r})),top=found.filter(function(x){return x.r===best});
+    if(best<5&&top.length===1&&!(best===1&&found.filter(function(x){return x.r===1}).length>1)){RPT.upDest[key]=top[0];return Promise.resolve(top[0])}}
+  /* ask: candidates from this topic line, the whole report, and (for a client) its projects */
+  var cand=[],seen={},add=function(x){if(x&&!seen[x.code]){seen[x.code]=1;cand.push(x)}};
+  found.filter(function(x){return x.r<5}).forEach(add);
+  (ta.value.match(/#[^\s#@!]+/g)||[]).map(function(t){return upKind(t.slice(1))}).filter(function(x){return x&&x.r<5}).forEach(add);
+  found.filter(function(x){return x.r===5}).forEach(function(c){projsOf(c.cli).forEach(function(p){add(upKind(p.name));subsOf(p.name).forEach(function(sb){add(upKind(sb.name))})});add(c)});
+  return new Promise(function(done){upAsk(cand,anchor||ta,function(dest){if(dest)RPT.upDest[key]=dest;done(dest)})})}
+function upAll(q){q=repNorm(q);if(!q)return[];var out=[];((D&&D.campaigns)||[]).forEach(function(c){if(repNorm(c.name).indexOf(q)>-1||repNorm(c.code).indexOf(q)>-1)out.push(upKind(c.name))});
+  (typeof LBL!=='undefined'&&LBL&&LBL.songs||[]).forEach(function(x){if(repNorm(x.song).indexOf(q)>-1)out.push(upKind(x.song))});
+  ((D&&D.clients)||[]).forEach(function(c){if(repNorm(c.name).indexOf(q)>-1)out.push(upKind(c.name))});return out.filter(Boolean).slice(0,6)}
+function upAsk(cand,anchor,cb){var old=document.getElementById('uppick');if(old)old.remove();var box=document.createElement('div');box.id='uppick';box.className='rsug';box.style.cssText='display:block;position:fixed;z-index:9500;min-width:240px;max-width:min(320px,92vw)';
+  var row=function(x,i){return'<div class="ri" data-upi="'+i+'"><span>'+esc(x.label)+'</span><span class="m">'+esc(UPL[x.r]==='sub'?'sub-project':UPL[x.r])+'</span></div>'};
+  var list=cand.slice(),draw=function(){box.querySelector('.uplist').innerHTML=list.map(row).join('')+'<div class="ri" data-upi="u"><span class="m">Unsorted files</span><span class="m">Files › Unsorted</span></div>'};
+  box.innerHTML='<div class="m" style="padding:5px 10px 4px;font-size:10.5px">Where should these files go?</div><input class="upq" placeholder="Search projects…" autocomplete="off" style="width:calc(100% - 12px);margin:0 6px 4px;box-sizing:border-box;font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--text)"><div class="uplist"></div>';
+  document.body.appendChild(box);draw();var r=anchor.getBoundingClientRect();if(window.fuPlace)fuPlace(box,{x:r.left,y:r.top,w:r.width,h:r.height},'fixed','top-start');else{box.style.left=Math.max(8,r.left)+'px';box.style.top=Math.max(8,r.top-box.offsetHeight-8)+'px'}
+  var q=box.querySelector('.upq');q.addEventListener('input',function(){list=q.value.trim()?upAll(q.value):cand.slice();draw()});setTimeout(function(){q.focus()},30);
+  var fin=function(d){box.remove();document.removeEventListener('mousedown',out,true);cb(d)},out=function(e){if(!box.contains(e.target))fin(null)};
+  box.addEventListener('mousedown',function(e){var it=e.target.closest('[data-upi]');if(!it)return;e.preventDefault();var i=it.dataset.upi;fin(i==='u'?{r:9,code:'unsorted',label:'Unsorted files'}:list[+i])});
+  q.addEventListener('keydown',function(e){if(e.key==='Escape')fin(null);if(e.key==='Enter'&&list[0]){e.preventDefault();fin(list[0])}});
+  setTimeout(function(){document.addEventListener('mousedown',out,true)},0)}
+document.addEventListener('click',function(e){if(e.target.id==='upChange'){e.preventDefault();UPPY.getPlugin('Dashboard').closeModal();var ta=document.getElementById('rptT');if(ta)uppyOpen(ta,true)}},true);
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}if(v&&v.readyState>=2)go();else if(v){v.addEventListener("loadeddata",go,{once:true});setTimeout(go,700)}})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
