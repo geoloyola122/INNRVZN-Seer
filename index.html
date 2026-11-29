@@ -912,6 +912,7 @@ body.mob.mobmin #mobbar button span{display:none!important}body.mob.mobmin #mobb
 .sm-cmp .b{margin-left:auto;font-size:12px;padding:4px 12px}
 .sm-rep{font-size:11px;color:var(--mute)}
 .sm-empty{padding:40px 0;text-align:center;color:var(--mute)}
+.icm{display:inline-block;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -2565,22 +2566,21 @@ function hideSplash(){if(__sp)return;__sp=true;if(__vd)fadeSplash();else __go=fa
 /* Workspaces: INNRVZN Plus = this tracker sheet. INNRVZN Music = placeholder until its sheet exists.
    The choice is remembered (Python side, workspace.json); the header button switches. */
 var WS='',WSN={team:'Team',dash:'Dashboard',reports:'Reports',seer:'Seer Mode',cal:'Calendar',music:'INNRVZN Music',plus:'INNRVZN Plus',db:'Database',dev:'Dev',more:'More'},WSI={team:'dashboard',dash:'dashboard',reports:'dashboard',seer:'projects',cal:'calendar',plus:'projects',music:'music',db:'db',dev:'dev',more:'more'};
-function wsIc(k){return'<svg class="ic" viewBox="0 0 24 24"><use href="#i-'+WSI[k]+'"/></svg>'}
+function wsIc(k){if(k==='seer')return'<span class="ic icm" style="-webkit-mask-image:url('+LG.mw+');mask-image:url('+LG.mw+')"></span>';return'<svg class="ic" viewBox="0 0 24 24"><use href="#i-'+WSI[k]+'"/></svg>'}
 function wsLabel(){var b=document.getElementById('wsbtn');if(b)b.innerHTML=(WSI[WS]?wsIc(WS)+' ':'')+esc(WSN[WS]||'Workspace')+' <span style="opacity:.6">▾</span>'}
 function showPicker(){if(document.getElementById('splash')){setTimeout(showPicker,150);return} /* only once the splash is gone */
   var o=document.getElementById('wsp');if(!o){o=document.createElement('div');o.id='wsp';document.body.appendChild(o)}
   o.innerHTML='<div class="wsbox"><img class="wslogo" data-lg="w" src="'+logoSrc('w')+'" alt=""><div class="wst">Choose a workspace</div><div class="wscards">'+
     '<button class="wscard" data-ws="dash">'+wsIc('dash')+'<b>Dashboard</b><span>Your tasks across Plus and Music</span></button>'+
+    (isMob()?'':'<button class="wscard" data-ws="seer">'+wsIc('seer')+'<b>Seer Mode</b><span>Every project on one board'+(isAdmin()?', plus the team view':'')+'</span></button>')+
     '<button class="wscard" data-ws="reports">'+wsIc('reports')+'<b>Reports</b><span>Every report: search, filter, edit, set meetings</span></button>'+
-    (isMob()?'':'<button class="wscard" data-ws="seer">'+wsIc('seer')+'<b>Seer Mode</b><span>Every project on one board: updates, pending tasks, next steps</span></button>')+
     '<button class="wscard" data-ws="cal">'+wsIc('cal')+'<b>Calendar</b><span>Meetings, deadlines and releases in one schedule</span></button>'+
     '<button class="wscard" data-ws="plus">'+wsIc('plus')+'<b>INNRVZN Plus</b><span>Campaigns, network, tasks and CRM</span></button>'+
     '<button class="wscard" data-ws="music">'+wsIc('music')+'<b>INNRVZN Music</b><span>Label artists, songs, releases and projects</span></button>'+
     '<button class="wscard" data-ws="db">'+wsIc('db')+'<b>Database</b><span>Clients, talent, brands and contacts</span></button>'+
-    (isAdmin()?'<button class="wscard" data-ws="team">'+wsIc('team')+'<b>Team</b><span>Everyone\'s tasks and reports at a glance</span></button>':'')+
     '<button class="wscard" data-ws="dev">'+wsIc('dev')+'<b>Dev</b><span>Backlog, ideas and bugs for Seer itself</span></button>'+
     '<button class="wscard" data-ws="more">'+wsIc('more')+'<b>More</b><span>Account, app updates, install and connections</span></button></div></div>';o.style.display='flex'}
-function enterWS(ws){if(ws==='label')ws='music';/*MERGED_LABEL*/WS=ws;wsLabel();var qa0=document.getElementById('qa');if(qa0)qa0.style.display=(ws==='db'||ws==='cal'||ws==='dev'||ws==='more')?'none':'';var o=document.getElementById('wsp');if(o)o.style.display='none';var m=document.getElementById('wsm');
+function enterWS(ws){if(ws==='label')ws='music';if(ws==='team'){ws='seer';SM.board='team'}/*MERGED_LABEL*/WS=ws;wsLabel();var qa0=document.getElementById('qa');if(qa0)qa0.style.display=(ws==='db'||ws==='cal'||ws==='dev'||ws==='more')?'none':'';var o=document.getElementById('wsp');if(o)o.style.display='none';var m=document.getElementById('wsm');
   if(ws==='music'&&document.getElementById('splash')){setTimeout(function(){enterWS(ws)},150);return Promise.resolve()}
   if(m)m.style.display='none';closeDr();MDR=null;LDR=null;Q='';
   var n=document.querySelector('nav');n.style.display=(ws==='dash'||ws==='reports'||ws==='seer'||ws==='cal'||ws==='dev'||ws==='more')?'none':'';
@@ -2596,7 +2596,7 @@ function enterWS(ws){if(ws==='label')ws='music';/*MERGED_LABEL*/WS=ws;wsLabel();
 document.addEventListener('click',function(e){var c=e.target.closest('[data-ws]');if(c){var dd0=document.getElementById('wsdd');if(dd0)dd0.style.display='none';run('setWorkspace',c.dataset.ws).catch(function(){});enterWS(c.dataset.ws);return}
   if(e.target.closest('#wsbtn')){var dd=document.getElementById('wsdd');if(!dd){dd=document.createElement('div');dd.id='wsdd';document.body.appendChild(dd)}
     if(dd.style.display==='block'){dd.style.display='none';return}var r=e.target.closest('#wsbtn').getBoundingClientRect();dd.style.left=r.left+'px';dd.style.top=(r.bottom+6)+'px';
-    dd.innerHTML=['dash','reports'].concat(isMob()?[]:['seer']).concat(['cal','plus','music','db']).concat(isAdmin()?['team']:[]).map(function(k){return'<button data-ws="'+k+'"'+(k===WS?' class="on"':'')+'>'+wsIc(k)+'<span>'+WSN[k]+'</span></button>'}).join('')+'<div class="wssep"></div><button data-ws="dev"'+(WS==='dev'?' class="on"':'')+'>'+wsIc('dev')+'<span>Dev</span></button><button data-ws="more"'+(WS==='more'?' class="on"':'')+'>'+wsIc('more')+'<span>More</span></button>';dd.style.display='block';return}
+    dd.innerHTML=['dash'].concat(isMob()?[]:['seer']).concat(['reports','cal','|','plus','music','db']).map(function(k){return k==='|'?'<div class="wssep"></div>':'<button data-ws="'+k+'"'+(k===WS?' class="on"':'')+'>'+wsIc(k)+'<span>'+WSN[k]+'</span></button>'}).join('')+'<div class="wssep"></div><button data-ws="dev"'+(WS==='dev'?' class="on"':'')+'>'+wsIc('dev')+'<span>Dev</span></button><button data-ws="more"'+(WS==='more'?' class="on"':'')+'>'+wsIc('more')+'<span>More</span></button>';dd.style.display='block';return}
   var dd2=document.getElementById('wsdd');if(dd2)dd2.style.display='none';
   if(e.target.closest('[data-wsswitch]')){run('setWorkspace','').catch(function(){});var m=document.getElementById('wsm');if(m)m.style.display='none';showPicker()}});
 /* ---------- Database menu (Plus): Clients come from Network (D.clients); Talent, Brands and Contacts are the TALENT, BRANDS and CONTACTS tabs of the Plus sheet.
@@ -3270,8 +3270,10 @@ function smCard(c,ix){var subs=Object.keys(c.subs).map(function(k){return c.subs
 function renderSeer(v){if(REP===null){repLoad();v.innerHTML='<div class="empty">Loading reports…</div>';return}if(!D){load();v.innerHTML='<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>';return}
   var keep={},ae=document.activeElement;document.querySelectorAll('[data-smkey] textarea[data-smta]').forEach(function(t){if(t.value)keep[t.closest('[data-smkey]').dataset.smkey]=t.value});
   var focusKey=ae&&ae.matches&&ae.matches('textarea[data-smta]')?ae.closest('[data-smkey]').dataset.smkey:null;
+  if(SM.board==='team'&&!isAdmin())SM.board='plus';
+  if(SM.board==='team'){v.innerHTML='<div class="sm-top"><h2>Seer Mode</h2><span class="sm-seg"><button data-smboard="plus">Plus</button><button data-smboard="label">Label</button><button data-smboard="team" class="on">Team</button></span></div><div id="smTeam"></div>';return renderTeam(document.getElementById('smTeam'))}
   var list=smBuild(),P=[['today','Today'],['week','This week'],['lweek','Last week'],['month','This month']];
-  v.innerHTML='<div class="sm-top"><h2>Seer Mode</h2><span class="sm-seg"><button data-smboard="plus" class="'+(SM.board==='plus'?'on':'')+'">Plus</button><button data-smboard="label" class="'+(SM.board==='label'?'on':'')+'">Label</button></span><span class="sp"></span>'+
+  v.innerHTML='<div class="sm-top"><h2>Seer Mode</h2><span class="sm-seg"><button data-smboard="plus" class="'+(SM.board==='plus'?'on':'')+'">Plus</button><button data-smboard="label" class="'+(SM.board==='label'?'on':'')+'">Label</button>'+(isAdmin()?'<button data-smboard="team" class="'+(SM.board==='team'?'on':'')+'">Team</button>':'')+'</span><span class="sp"></span>'+
     P.map(function(x){return'<span class="chip'+(SM.per===x[0]?' on':'')+'" data-smper="'+x[0]+'">'+x[1]+'</span>'}).join('')+'<input data-smq placeholder="Find a project…" value="'+esc(SM.q)+'"></div>'+
     (list.length?'<div class="sm-cols">'+list.map(function(c,ix){return smCard(c,ix)}).join('')+'</div>':'<div class="sm-empty">All quiet on the '+(SM.board==='plus'?'Plus':'Label')+' board for this period.</div>');
   Object.keys(keep).forEach(function(k){var c=v.querySelector('[data-smkey="'+CSS.escape(k)+'"] textarea');if(c)c.value=keep[k]});
