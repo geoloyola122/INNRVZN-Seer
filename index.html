@@ -3490,8 +3490,8 @@ document.addEventListener('click',rcFix);document.addEventListener('keyup',funct
 
 /* Card fields: a known name typed without # (e.g. "Matt Habit") gets a one-tap "→ #Matt_Habit" suggestion under the field. */
 var RCTN=null,RCTNK='',RCTNO={};
-function rcNames(){var k=((D&&D.campaigns)||[]).length+'|'+((D&&D.clients)||[]).length+'|'+((typeof LBL!=='undefined'&&LBL&&LBL.artists)||[]).length;if(RCTN&&RCTNK===k)return RCTN;RCTNK=k;
-  var seen={},out=[];(typeof mtCands==='function'?mtCands():[]).forEach(function(c){var n=String(c.n||'').trim();if(!n||n.indexOf('·')>-1||n.length<4||/^(internal|deck)$/i.test(n))return;var l=n.toLowerCase();if(seen[l])return;seen[l]=1;out.push(n)});
+function rcNames(){var k=((D&&D.campaigns)||[]).length+'|'+((D&&D.clients)||[]).length+'|'+((typeof LBL!=='undefined'&&LBL&&LBL.artists)||[]).length+'|'+(typeof repCands==='function'?repCands().length:0);if(RCTN&&RCTNK===k)return RCTN;RCTNK=k;
+  var seen={},out=[];var pp=((D&&D.people)||[]).map(function(x){return String(x).toLowerCase()});(typeof repCands==='function'?repCands():[]).concat(typeof mtCands==='function'?mtCands():[]).forEach(function(c){var n=String(c.n||'').trim();if(/^(Person|People|Account Manager|Team|Contact|Label)$/i.test(c.k||'')||pp.indexOf(n.toLowerCase())>-1)return;if(!n||n.indexOf('·')>-1||n.length<4||/^(internal|deck)$/i.test(n))return;var l=n.toLowerCase();if(seen[l])return;seen[l]=1;out.push(n)});
   out.sort(function(a,b){return b.length-a.length});return RCTN=out}
 function rcEsc(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function rcFind(v){var hits=[],used=[];rcNames().forEach(function(n){var re=new RegExp('(^|[^#@\\w])('+rcEsc(n).replace(/\s+/g,'[\\s_]+')+')(?![\\w])','i'),m=re.exec(v);if(!m||RCTNO[n.toLowerCase()])return;
