@@ -14,7 +14,7 @@
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.11.30.1055';   // stamped by release.py
+  var WEB_VERSION = '2026.11.30.1058';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -71,7 +71,7 @@
   }
   // ------------------------------------------------------------ Profiles instead of Google sign-in.
   // The Seer Apps Script (runs as SEER.innrvzn@gmail.com) lists the team and hands out a short-lived Seer key.
-  var RELAY = 'https://script.google.com/macros/s/AKfycbwy5PgwEXgDL7z5Jb2uKE7-isc-8ly-Y7UK5ydcAdd4LSLKOMD98Zoo8Y03nHhVQQuGEw/exec',
+  var RELAY = 'https://script.google.com/macros/s/AKfycbzam_NfGZvATqAy_aLLCrjDIJD9rPgkZHRTB-acxTO9tsFi5aIAnKagJi6H-lP9ROinDA/exec',
     RELAY_KEY = 'fUE0mi0P-xuwofPZyZVtqDqwYB9RaF9s';
   function relay(action, extra) {
     var body = Object.assign({ key: RELAY_KEY, action: action }, extra || {});
