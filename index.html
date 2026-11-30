@@ -920,6 +920,7 @@ body.mob #rptHL{font-size:16px!important}
 body:has(#splash) #mobbar{display:none!important}
 @media (max-width:820px){.rptW #rptT,#rptHL{line-height:1.5!important}}
 body.mob .rptW #rptT,body.mob #rptHL{line-height:1.5!important}
+.rhd .m .rccl{display:block;margin-top:2px;font-size:11.5px;color:var(--mute)}.rhd .m .rccl b{font-weight:600;color:var(--acc);margin-right:6px}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -1860,10 +1861,10 @@ var RKC={t:0,m:{}};function repKindOf(n){if(Date.now()-RKC.t>3000){RKC.m={};repC
 function repTx(t){return repFiles(esc(t)).replace(/(^|\s)([#@][^\s#@]+)/g,function(_,a,b){var k=b[0]==='#'?repKindOf(b.slice(1).replace(/_/g,' ')):'';if(k==='Label')k='';return a+(k?'<span class="rck"><small>'+esc(k==='Account Manager'?'AM':k==='Campaign'?'Project':k)+'</small>':'')+'<span class="rc '+(b[0]==='#'?'ok':'pp')+'"'+(b[0]==='#'?' data-otag="'+esc(b.slice(1).replace(/_/g,' '))+'" title="Open #'+esc(b.slice(1).replace(/_/g,' '))+'"':'')+'>'+b.replace(/_/g,' ')+'</span>'+(k?'</span>':'')})}
 function repRow(r){var me=meName(),mn=r.people.some(function(p){return eqN(p,me)}),inv=repInvolves(r,me),sn=repSeen(r,me),dn=repDone(r,me);
   if(RPT.edit===r.row)return'<div class="rrow ed" data-rrow="'+r.row+'"><div style="position:relative"><textarea id="rptE" rows="8" style="width:100%;box-sizing:border-box;min-height:180px">'+esc(r.text)+'</textarea><div id="rptES" class="rsug"></div></div><div class="ract"><button class="b" data-redsave="'+r.row+'">Save</button><button class="b" data-redcancel>Cancel</button></div></div>';
-  var hint=!r.meeting&&MEETRX.test(r.text);
-  return'<div class="rrow'+(inv&&!sn&&!dn?' mn':'')+'" data-rrow="'+r.row+'"><div class="rhd"><span class="m"><b class="rby">'+esc(r.by||'')+'</b> '+esc(r.date)+(mn?' · <b style="color:var(--acc)">mentions you</b>':inv?' · <b style="color:var(--acc)">your project</b>':'')+(inv&&!sn&&!dn?' <span class="rnew">New</span>':'')+'</span><span class="ract">'+
+  var hint=!r.meeting&&MEETRX.test(r.text),ccl=repCC(r.text);
+  return'<div class="rrow'+(inv&&!sn&&!dn?' mn':'')+'" data-rrow="'+r.row+'"><div class="rhd"><span class="m"><b class="rby">'+esc(r.by||'')+'</b> '+esc(r.date)+(mn?' · <b style="color:var(--acc)">mentions you</b>':inv?' · <b style="color:var(--acc)">your project</b>':'')+(inv&&!sn&&!dn?' <span class="rnew">New</span>':'')+(ccl.cc?'<span class="rccl">CC '+ccl.cc+'</span>':'')+'</span><span class="ract">'+
     '<button class="b mi" data-redit="'+r.row+'" title="Edit">Edit</button>'+(r.mine?'<button class="b mi delb" data-rdel="'+r.row+'" title="Delete">Delete</button>':'')+'</span></div>'+
-    '<div class="rtx'+(r.text.length>320||r.text.split(String.fromCharCode(10)).length>7?' long':'')+'">'+(r._hk===DVER+'|'+r.text?r._h:(r._hk=DVER+'|'+r.text,r._h=(REPCUR=r,repBlocks(r.text))))+'</div>'+(r.text.length>320||r.text.split(String.fromCharCode(10)).length>7?'<div class="rmore">Show more ▾</div>':'')+
+    '<div class="rtx'+(r.text.length>320||r.text.split(String.fromCharCode(10)).length>7?' long':'')+'">'+(r._hk===DVER+'|'+r.text?r._h:(r._hk=DVER+'|'+r.text,r._h=(REPCUR=r,repBlocks(ccl.body))))+'</div>'+(r.text.length>320||r.text.split(String.fromCharCode(10)).length>7?'<div class="rmore">Show more ▾</div>':'')+
     '<div class="rft"><button class="b mi" data-rreply="'+r.row+'">Reply</button>'+(inv?'<button class="b mi'+(sn?' on':'')+'" data-rseen="'+r.row+'">'+(sn?'✓ Seen':'Mark seen')+'</button><button class="b mi'+(dn?' on':'')+'" data-rdone="'+r.row+'">'+(dn?'✓ Done':'Done')+'</button>':'')+
     ((r.seen||[]).length?'<span class="m rsb">Seen by '+esc(r.seen.join(', '))+'</span>':'')+(r.meeting?'<span class="rmt">📅 '+esc(r.meeting)+'</span>':'')+'</div></div>'}
 function repFind(row){return(REP||[]).filter(function(r){return r.row===+row})[0]}
@@ -3322,5 +3323,10 @@ document.addEventListener('input',function(e){if(WS!=='seer'||!e.target.matches(
 
 document.addEventListener('change',function(e){if(WS!=='seer')return;var c=e.target.closest('[data-smmdone]');if(!c)return;var row=+c.dataset.smmdone,tk=c.dataset.smmtask;c.disabled=true;
   run('musicSet',row,tk,'status','Done').then(function(){(MUS&&MUS.tasks||[]).forEach(function(t){if(t.row===row)t.status='Done'});toast('Task done');render()}).catch(function(err){c.checked=false;c.disabled=false;toast(err.message||'Could not update the task')})});
+
+/* CC lines move up under the reporter's name */
+function repCC(t){var cc=[],body=String(t||'').split('\n').filter(function(l){var m=/^\s*[•\-·]?\s*cc\s*:\s*(.*)$/i.exec(l);if(m){cc.push(m[1]);return false}return true}).join('\n');
+  var h=cc.join(' ').replace(/@([^\s#@,]+)/g,function(_,n){var p=typeof gPerson==='function'?gPerson(n):null;return'\u0001'+(p||n.replace(/_/g,' '))+'\u0002'});
+  h=esc(h.replace(/\s*,\s*/g,' ').trim()).replace(/\u0001([^\u0002]*)\u0002/g,'<b>$1</b>');return{cc:h,body:body.replace(/\n+$/,'')}}
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}go()})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
