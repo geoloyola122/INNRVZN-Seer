@@ -1534,7 +1534,10 @@ document.addEventListener('drop',function(e){if(!CXDRAG)return;var m=CXDRAG,col=
 var MS={sug:[],si:0,at:0,ch:'#',proj:null};
 var MWD=['sun','mon','tue','wed','thu','fri','sat'],MMO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 function mtCands(){var c=[];cxProjects().forEach(function(x){c.push({n:x.v,l:x.l,k:'Project',cl:x.client})});
-  ((D&&D.clients)||[]).forEach(function(x){if(x.name&&!c.some(function(y){return y.n===x.name}))c.push({n:x.name,l:x.name,k:x.kind||'Client',cl:x.name})});return c}
+  ((D&&D.clients)||[]).forEach(function(x){if(x.name&&!c.some(function(y){return y.n===x.name}))c.push({n:x.name,l:x.name,k:x.kind||'Client',cl:x.name})});
+  if(typeof LBL!=='undefined'&&LBL){(LBL.artists||[]).forEach(function(x){if(x.name&&!c.some(function(y){return y.n.toLowerCase()===x.name.toLowerCase()}))c.push({n:x.name,l:x.name,k:'Artist',cl:x.name})});
+    (LBL.songs||[]).forEach(function(x){var n=x.song||x.name;if(n&&!c.some(function(y){return y.n.toLowerCase()===n.toLowerCase()}))c.push({n:n,l:n+(x.artist?' · '+x.artist:''),k:'Song',cl:x.artist||''})})}
+  return c}
 function mtNorm(t){return String(t||'').replace(/_/g,' ').trim().toLowerCase()}
 function mtParse(text){var r={title:text,project:null,projBad:[],people:[],others:[],date:null,time:'',end:'',notes:[]},m,cs=mtCands(),pe=(D&&D.people)||[];
   r.title=r.title.replace(/(^|\s)#([^\s#@]+)/g,function(_,a,t){var q=mtNorm(t),hit=cs.filter(function(c){return c.n.toLowerCase()===q})[0];
