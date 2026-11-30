@@ -953,6 +953,7 @@ body.mob .rcard textarea{font-size:16px}
 .rccw{display:block!important;margin-top:0!important}.rccw .rcl{margin:6px 0 0!important;display:block}.rccw>button{margin-top:4px}
 .rlink{color:var(--acc);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 40%,transparent);text-underline-offset:2px;word-break:break-word}.rlink:hover{text-decoration-color:var(--acc)}
 .trepw .rrow{border:0;padding:0;background:transparent}
+.rcard:focus-within{z-index:20}.rcf:focus-within{z-index:30}.rcard .rsug{z-index:40}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -3446,8 +3447,7 @@ document.addEventListener('focusin',function(e){var ta=e.target,p=rcPfx(ta);if(p
 document.addEventListener('focusout',function(e){var ta=e.target,p=rcPfx(ta);if(p&&ta.value.trim()===p.trim())rcSet(ta,'',0)});
 document.addEventListener('keydown',function(e){var ta=e.target,p=rcPfx(ta);if(!p||e.key!=='Enter'||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.isComposing)return;if(rcLine(ta.value,ta.selectionStart).t.indexOf(RCSUB)===0)return;
   var a=ta.selectionStart,b=ta.selectionEnd,v=ta.value,ls=v.lastIndexOf('\n',a-1)+1,line=v.slice(ls,a);
-  if(line===p){e.preventDefault();rcSet(ta,v.slice(0,ls)+v.slice(a),ls);return}
-  e.preventDefault();var ins='\n'+p;rcSet(ta,v.slice(0,a)+ins+v.slice(b),a+ins.length)},true);
+    e.preventDefault();var ins='\n'+p;rcSet(ta,v.slice(0,a)+ins+v.slice(b),a+ins.length)},true);
 document.addEventListener('paste',function(e){var ta=e.target,p=rcPfx(ta);if(!p)return;var t=e.clipboardData&&e.clipboardData.getData('text');if(!t||t.indexOf('\n')<0)return;e.preventDefault();
   var L=t.split(/\r?\n/).map(function(l){l=l.trim().replace(/^([•\-*☐📅]|\[\s?\])\s*/,'');return l?p+l:''}).filter(Boolean),a=ta.selectionStart,v=ta.value,ls=v.lastIndexOf('\n',a-1)+1,cur=v.slice(ls,a);
   if(cur===p)L[0]=L[0].slice(p.length);var ins=L.join('\n');rcSet(ta,v.slice(0,a)+ins+v.slice(ta.selectionEnd),a+ins.length)});
@@ -3477,8 +3477,7 @@ document.addEventListener('keydown',function(e){var ta=e.target,p=rcPfx(ta);if(!
     else{if(mk===RCSUB)return;if(L.ls===0)return toast('Add a main point first');nt=RCSUB+L.t.slice(mk.length);nm=RCSUB}
     rcSet(ta,v.slice(0,L.ls)+nt+v.slice(L.le),L.ls+Math.max(nm.length,off-mk.length+nm.length));return}
   if(e.key==='Enter'&&!e.shiftKey&&mk===RCSUB&&!e.isComposing){e.preventDefault();
-    if(L.t===RCSUB){rcSet(ta,v.slice(0,L.ls)+p+v.slice(L.le),L.ls+p.length);return}
-    var ins='\n'+RCSUB;rcSet(ta,v.slice(0,a)+ins+v.slice(b),a+ins.length);e.stopImmediatePropagation();return}
+        var ins='\n'+RCSUB;rcSet(ta,v.slice(0,a)+ins+v.slice(b),a+ins.length);e.stopImmediatePropagation();return}
   if(e.key==='Backspace'&&a===b&&mk&&a===L.ls+mk.length){e.preventDefault();
     if(mk===RCSUB){rcSet(ta,v.slice(0,L.ls)+p+v.slice(a),L.ls+p.length);return}
     if(L.ls===0){if(!L.t.slice(mk.length))rcSet(ta,v.slice(mk.length),0);return}
