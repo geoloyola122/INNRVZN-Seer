@@ -954,7 +954,7 @@ body.mob .rcard textarea{font-size:16px}
 .rlink{color:var(--acc);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 40%,transparent);text-underline-offset:2px;word-break:break-word}.rlink:hover{text-decoration-color:var(--acc)}
 .trepw .rrow{border:0;padding:0;background:transparent}
 .rcard:focus-within{z-index:20}.rcf:focus-within{z-index:30}.rcard .rsug{z-index:40}
-.rctagh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px}.rctagh .chip{font-size:12px;padding:2px 9px}.rctagh .chip b{color:var(--acc);font-weight:600}
+.rctagh{position:absolute;z-index:35;display:flex;gap:2px;align-items:center;padding:2px;border-radius:999px;background:var(--solid);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap;animation:rcth .14s ease-out}@keyframes rcth{from{opacity:0;transform:translateY(3px)}}.rctagh .chip{font-size:12px;padding:2px 9px;border:0;background:transparent}.rctagh .chip b{color:var(--acc);font-weight:600}
 .rctx{border:0;background:transparent;color:var(--mute);cursor:pointer;font-size:12px;padding:2px 4px}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
@@ -3496,9 +3496,16 @@ function rcNames(){var k=((D&&D.campaigns)||[]).length+'|'+((D&&D.clients)||[]).
 function rcEsc(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function rcFind(v){var hits=[],used=[];rcNames().forEach(function(n){var re=new RegExp('(^|[^#@\\w])('+rcEsc(n).replace(/\s+/g,'[\\s_]+')+')(?![\\w])','i'),m=re.exec(v);if(!m||RCTNO[n.toLowerCase()])return;
     var st=m.index+m[1].length,en=st+m[2].length;if(used.some(function(u){return st<u[1]&&en>u[0]}))return;used.push([st,en]);hits.push({n:n,st:st,en:en})});return hits.slice(0,3)}
-function rcHint(ta){var w=ta.parentNode,h=w.querySelector('.rctagh'),hits=ta.dataset.rc&&!/\|cc$/.test(ta.dataset.rc)?rcFind(ta.value):[];
-  if(!hits.length){if(h)h.remove();return}if(!h){h=document.createElement('div');h.className='rctagh';w.appendChild(h)}
-  h.innerHTML=hits.map(function(x){return'<button type="button" class="chip" data-rctag="'+esc(x.n)+'" title="Turn it into a tag">'+esc(ta.value.slice(x.st,x.en))+' → <b>#'+esc(x.n.replace(/\s+/g,'_'))+'</b></button>'}).join('')+'<button type="button" class="rctx" data-rctagno="'+esc(hits.map(function(x){return x.n}).join('|'))+'" title="Not a tag">✕</button>'}
+function rcPos(ta,idx){var cs=getComputedStyle(ta),m=document.createElement('div'),sp=document.createElement('span');
+  ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','paddingBottom','borderTopWidth','borderLeftWidth','boxSizing','tabSize'].forEach(function(k){m.style[k]=cs[k]});
+  m.style.cssText+=';position:absolute;visibility:hidden;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;top:0;left:-9999px;width:'+ta.clientWidth+'px';
+  m.textContent=ta.value.slice(0,idx);sp.textContent='\u200b';m.appendChild(sp);document.body.appendChild(m);var r={x:sp.offsetLeft,y:sp.offsetTop-ta.scrollTop};m.remove();return r}
+function rcHint(ta){var w=ta.parentNode;[].forEach.call(w.querySelectorAll('.rctagh'),function(x){x.remove()});
+  var hits=ta.dataset.rc&&!/\|cc$/.test(ta.dataset.rc)?rcFind(ta.value):[];if(!hits.length)return;
+  hits.forEach(function(x){var pos=rcPos(ta,x.st),h=document.createElement('div');h.className='rctagh';
+    h.innerHTML='<button type="button" class="chip" data-rctag="'+esc(x.n)+'" title="Turn it into a tag">→ <b>#'+esc(x.n.replace(/\s+/g,'_'))+'</b></button><button type="button" class="rctx" data-rctagno="'+esc(x.n)+'" title="Not a tag">✕</button>';
+    w.appendChild(h);var top=ta.offsetTop+pos.y-h.offsetHeight-2,left=Math.min(ta.offsetLeft+pos.x,Math.max(0,w.clientWidth-h.offsetWidth));h.style.top=Math.max(-h.offsetHeight,top)+'px';h.style.left=Math.max(0,left)+'px'})}
+document.addEventListener('scroll',function(e){var ta=e.target;if(ta&&ta.dataset&&ta.dataset.rc)rcHint(ta)},true);
 var _rch=null;document.addEventListener('input',function(e){var ta=e.target;if(!ta.dataset||!ta.dataset.rc)return;clearTimeout(_rch);_rch=setTimeout(function(){rcHint(ta)},250)});
 document.addEventListener('mousedown',function(e){var b=e.target.closest&&e.target.closest('[data-rctag],[data-rctagno]');if(b)e.preventDefault()},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rctag],[data-rctagno]');if(!b)return;var ta=b.closest('.rcf').querySelector('textarea');if(!ta)return;
