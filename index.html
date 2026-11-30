@@ -923,6 +923,10 @@ body.mob .rptW #rptT,body.mob #rptHL{line-height:1.5!important}
 .rhd .m .rccl{display:block;margin-top:2px;font-size:11.5px;color:var(--mute)}.rhd .m .rccl b{font-weight:600;color:var(--acc);margin-right:6px}
 .ricb{padding:4px 7px!important;line-height:0;display:inline-flex;align-items:center;justify-content:center}.ricb .ic{margin:0!important;width:15px;height:15px;opacity:.85}.ricb.delb:hover{color:var(--red,#e5484d)}
 .rhd .m .rccl{display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin-top:6px;padding:3px 9px;border-radius:8px;background:var(--chip);border:1px solid var(--line);font-size:11.5px;line-height:1.5;color:var(--mute)}
+.hrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.hrow.sub{margin-top:2px}
+.htg{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--mute);cursor:pointer;line-height:1.5}
+.htg:hover{color:var(--ink,inherit)}.htg.on{color:var(--acc);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}.htg.ro{cursor:default}.htg i{font-style:normal;margin-left:4px;opacity:.7;cursor:pointer}
+.hadd{font-size:12px;padding:3px 10px;border-radius:999px;border:1px dashed var(--line);background:transparent;width:150px}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -1072,15 +1076,23 @@ document.addEventListener('click',function(e){var x=e.target.closest('[data-del]
   run('deleteRecord',d.tab,+d.row,d.name).then(function(){toast('Deleted '+d.name);closeDr();ED=null;return load()}).catch(function(err){toast(err.message);addDelBar()})});
 
 /* Type controls: CLIENTS & PARTNERSHIPS writes TYPE (D; blank = Prospect) and, for partners, BUSINESS TYPE (I) as the subtype. */
+function htag(x){return'#'+String(x).trim().replace(/\s+/g,'_')}
+function hrow(d,opts,cur,cls){return'<div class="hrow'+(cls?' '+cls:'')+'">'+opts.map(function(o){var v=o[0],l=o[1];return'<button type="button" class="htg'+(v===cur?' on':'')+'" data-htab="'+esc(d.tab)+'" data-hrow="'+d.row+'" data-hname="'+esc(d.name)+'" data-hcol="'+d.col+'" data-hval="'+esc(v)+'">'+esc(htag(l))+'</button>'}).join('')+'</div>'}
 function entTypeHtml(c){var lab=esc(c.kind)+(c.sub?' · '+esc(c.sub):'');
-  if(c.src!=='Clients & Partnerships')return'<div style="color:var(--mute);font-size:12px">'+lab+'</div>';
-  var cur=c.kind==='Client'?'Client':c.kind==='Partner'?'Partner':'';
-  return'<div class="typerow"><select class="typesel" data-tab="CLIENTS & PARTNERSHIPS" data-row="'+c.row+'" data-name="'+esc(c.name)+'" data-col="D" title="Type">'+
-    [['','Prospect'],['Client','Client'],['Partner','Partner']].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
-    (c.kind==='Partner'?'<input class="typesub" data-tab="CLIENTS & PARTNERSHIPS" data-row="'+c.row+'" data-name="'+esc(c.name)+'" data-col="I" list="subl" placeholder="Partner type, e.g. Talent Agency" value="'+esc(c.biz||'')+'"><datalist id="subl">'+
-      ['Brand Agency','Talent Agency','Record Label','Clipping Agency Sourcer','Production House','PR Agency'].map(function(x){return'<option value="'+x+'">'}).join('')+'</datalist>':'')+'</div>'}
+  if(c.src!=='Clients & Partnerships')return'<div class="hrow"><span class="htg on ro">'+esc(htag(c.kind||'Prospect'))+'</span>'+(c.sub?'<span class="htg ro">'+esc(htag(c.sub))+'</span>':'')+'</div>';
+  var cur=c.kind==='Client'?'Client':c.kind==='Partner'?'Partner':'',d={tab:'CLIENTS & PARTNERSHIPS',row:c.row,name:c.name};
+  var h=hrow({tab:d.tab,row:d.row,name:d.name,col:'D'},[['','Prospect'],['Client','Client'],['Partner','Partner']],cur);
+  if(c.kind==='Partner'){var L=['Brand Agency','Talent Agency','Record Label','Clipping Agency Sourcer','Production House','PR Agency'],b=c.biz||'';if(b&&L.indexOf(b)<0)L=[b].concat(L);
+    h+=hrow({tab:d.tab,row:d.row,name:d.name,col:'I'},L.map(function(x){return[x,x]}),b,'sub')+'<input class="typesub hadd" data-tab="'+d.tab+'" data-row="'+d.row+'" data-name="'+esc(d.name)+'" data-col="I" placeholder="+ #Other_type" value="">'}
+  return h}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.htg[data-hcol]');if(!b)return;var d=b.dataset,v=b.classList.contains('on')&&d.hcol!=='D'?'':d.hval;
+  [].forEach.call(b.parentNode.children,function(x){x.disabled=true});
+  run('updateCell',d.htab,+d.hrow,d.hname,d.hcol,v).then(function(){toast('Saved');return load()}).then(function(){
+    if(d.htab==='CAMPAIGNS'){var i=D.campaigns.findIndex(function(x){return x.row===+d.hrow});if(i>-1)campDr(i)}
+    else{var j=D.clients.findIndex(function(x){return x.src==='Clients & Partnerships'&&x.row===+d.hrow});if(j>-1)cliDr(j)}})
+   .catch(function(err){toast(err.message);[].forEach.call(b.parentNode.children,function(x){x.disabled=false})})});
 document.addEventListener('change',function(e){var el=e.target;if(!el.classList||!(el.classList.contains('typesel')||el.classList.contains('typesub')))return;
-  var d=el.dataset;el.disabled=true;
+  var d=el.dataset;if(el.classList.contains('hadd')){el.value=el.value.replace(/^#/,'').replace(/_/g,' ').trim();if(!el.value)return}el.disabled=true;
   run('updateCell',d.tab,+d.row,d.name,d.col,el.value).then(function(){toast('Saved');return load()}).then(function(){
     if(d.tab==='CAMPAIGNS'){var i=D.campaigns.findIndex(function(x){return x.row===+d.row});if(i>-1)campDr(i)}
     else{var j=D.clients.findIndex(function(x){return x.src==='Clients & Partnerships'&&x.row===+d.row});if(j>-1)cliDr(j)}})
@@ -1152,7 +1164,7 @@ function reopenCur(){if(!CUR)return;var i=D.campaigns.findIndex(function(c){retu
   var j=D.clients.findIndex(function(c){return c.name===CUR.name&&CTAB[c.src]===CUR.tab});if(j>-1)cliDr(j)}
 function campDr(i){var c=D.campaigns[i],ts=D.tasks.filter(function(t){return same(t.forName,c.name)||(c.code&&same(t.forName,c.code))}).sort(sortT),
   ci=D.clients.findIndex(function(x){return same(x.name,c.client)});CUR={tab:'CAMPAIGNS',row:c.row,name:c.name};
-  openDr('<div class="drhead"><button class="star'+(c.flag?' on':'')+'" data-flag="'+c.row+'" data-on="'+(c.flag?1:0)+'" title="Pin to the top">'+(c.flag?'★':'☆')+'</button><span class="code">'+esc(c.code)+'</span><select class="typesel" data-tab="CAMPAIGNS" data-row="'+c.row+'" data-name="'+esc(c.name)+'" data-col="B" title="Campaign type">'+SERVICES.map(function(x){return'<option'+(x===svcOf(c)?' selected':'')+'>'+esc(x)+'</option>'}).join('')+(SERVICES.indexOf(svcOf(c))<0?'<option selected value="">'+esc(svcOf(c))+'</option>':'')+'</select></div><h2>'+esc(c.name)+'</h2>'+
+  openDr('<div class="drhead"><button class="star'+(c.flag?' on':'')+'" data-flag="'+c.row+'" data-on="'+(c.flag?1:0)+'" title="Pin to the top">'+(c.flag?'★':'☆')+'</button><span class="code">'+esc(c.code)+'</span></div>'+hrow({tab:'CAMPAIGNS',row:c.row,name:c.name,col:'B'},SERVICES.map(function(x){return[x,x]}),svcOf(c))+'<h2>'+esc(c.name)+'</h2>'+
   (ci>-1?'<div class="m" style="color:var(--mute);font-size:12px">Client: <span class="lnk" data-cli="'+ci+'">'+esc(c.client)+'</span></div>':'')+(c.next?'<div class="m" style="color:var(--mute);font-size:12px">Next up: '+esc(c.next)+'</div>':'')+
   folderBtn('CAMPAIGNS',c)+'<div id="edE"></div>'+updBlock(c.name)+
   '<h3>Tasks ('+ts.length+')</h3>'+(ts.length?ts.map(taskHtml).join(''):'<div class="empty">No open tasks</div>')+addTaskBtn(c.name)+
@@ -1464,7 +1476,7 @@ function cxPanel(o){o=o||{};var m=o.m||null,t=cxTimes(),proj=m?m.project:(o.proj
   '<form class="mtf" id="mtf" novalidate>'+
   '<label>Title<div style="position:relative"><input id="mt_t" value="'+esc(m?m.subject:'')+'" placeholder="e.g. Release planning #Mahou Idol @Geo tomorrow 3-4pm" autocomplete="off"><div id="mtS" class="rsug"></div></div><div id="mtsm" class="mtsm"></div></label>'+
   '<div class="r2"><label>Category<select id="mt_c">'+CXN.map(function(c){return'<option'+(c===cat?' selected':'')+'>'+c+'</option>'}).join('')+'</select></label>'+
-  '<label>Project'+(o.lock?' (from this project)':'')+'<select id="mt_p"'+(o.lock?' disabled':'')+'>'+pOpt+'</select></label></div>'+
+  '<label>Project<select id="mt_p" hidden'+(o.lock?' disabled':'')+'>'+pOpt+'</select><div id="mt_pc" class="hrow"></div></label></div>'+
   '<div class="r3"><label>Date<input type="date" id="mt_d" value="'+esc(m?(m.date||''):(o.date||iso(today())))+'"></label><label>Start'+mk('mt_s',m?m.time:(o.time||''))+'</label><label>End'+mk('mt_e',m?m.end:(o.end||''))+'</label></div>'+
   '<label>Attendees<div class="ppl" id="mt_a">'+((D&&D.people)||[]).map(function(p){return'<button type="button" class="chip'+(sel.indexOf(p)>-1?' on':'')+'" data-pp="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+'</div><input id="mt_x" placeholder="Others (names or emails, comma separated)" value="'+esc(sel.filter(function(x){return((D&&D.people)||[]).indexOf(x)<0}).join(', '))+'"></label>'+
   '<label>Location or video link<input id="mt_l" value="'+esc(m?m.link:'')+'" placeholder="Room, address or https://meet.google.com/\u2026"></label>'+
@@ -1473,7 +1485,10 @@ function cxPanel(o){o=o||{};var m=o.m||null,t=cxTimes(),proj=m?m.project:(o.proj
   '<div class="r2"><label>Reminder<select id="mt_r">'+['None','15 minutes before','1 hour before','1 day before'].map(function(x){return'<option'+((m&&m.reminder?m.reminder:'None')===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>'+
   (m?'<label>Status<select id="mt_st">'+['To Set','To Bump','Confirmed','Canceled'].map(function(x){return'<option'+(x===m.status?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>':'<div></div>')+'</div>'+
   '<div class="mterr" id="mterr"></div><div class="acts"><button class="b pri" type="submit">'+(m?'Save changes':'Create meeting')+'</button>'+(m&&!cxCanc(m)?'<button type="button" class="b" data-mtcancel>Cancel meeting</button>':'')+(m?'<button type="button" class="b dng" data-mtdel>Delete</button>':'')+'</div></form>');
-  setTimeout(function(){var i=document.getElementById('mt_t');if(i&&!m)i.focus()},50)}
+  setTimeout(function(){mtPChip();var i=document.getElementById('mt_t');if(i&&!m)i.focus()},50)}
+function mtPChip(){var pe=document.getElementById('mt_p'),c=document.getElementById('mt_pc');if(!pe||!c)return;var v=pe.value;
+  c.innerHTML=v?'<span class="htg on">'+esc(htag(v))+(MTP&&MTP.lock?'':' <i data-mtpx title="Remove">×</i>')+'</span>':'<span class="m" style="font-size:12px">No project (internal). Type <b>#Project</b> in the title.</span>'}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-mtpx]')){var pe=document.getElementById('mt_p');if(pe){pe.value='';if(MTP)MTP.client=''}mtPChip()}});
 function mtErr(msg,id){var e=document.getElementById('mterr');if(e)e.textContent=msg||'';if(msg)toast(msg);[].forEach.call(document.querySelectorAll('#mtf .bad'),function(x){x.classList.remove('bad')});if(id){var f=document.getElementById(id);if(f)f.classList.add('bad')}}
 function mtAfter(msg){toast(msg);var b=MTP&&MTP.back;MTP=null;return load().then(function(){if(b&&b.k==='camp')campDr(b.i);else if(b&&b.k==='mus')mProjDr(b.a,b.p);else{closeDr();render()}})}
 function mtSave(force){var m=MTP.m,g=function(id){var e=document.getElementById(id);return e?e.value:''};mtApply();var pe=document.getElementById('mt_p'),proj=pe.value,opt=pe.options[pe.selectedIndex],cl=(opt&&opt.dataset.cl)||MTP.client||(proj?'':'Internal'),
@@ -1539,7 +1554,7 @@ function mtParse(text){var r={title:text,project:null,projBad:[],people:[],other
   r.title=r.title.replace(/\s{2,}/g,' ').trim();return r}
 function mtFmt(h,mm,ap){h=h%12;if(ap==='pm')h+=12;return m2t(h*60+(+mm||0))}
 function mtApply(){var inp=document.getElementById('mt_t');if(!inp||!MTP)return;var r=mtParse(inp.value),notes=[],g=function(id){return document.getElementById(id)};
-  if(r.project&&!MTP.lock){var pe=g('mt_p');if(pe){var has=[].some.call(pe.options,function(o){return o.value===r.project.n});if(!has){var o=document.createElement('option');o.value=r.project.n;o.textContent=r.project.l;o.dataset.cl=r.project.cl||'';pe.appendChild(o)}pe.value=r.project.n;MTP.client=r.project.cl||''}}
+  if(r.project&&!MTP.lock){var pe=g('mt_p');if(pe){var has=[].some.call(pe.options,function(o){return o.value===r.project.n});if(!has){var o=document.createElement('option');o.value=r.project.n;o.textContent=r.project.l;o.dataset.cl=r.project.cl||'';pe.appendChild(o)}pe.value=r.project.n;MTP.client=r.project.cl||'';mtPChip()}}
   if(r.project)notes.push('<span class="rc ok">'+(MTP.lock?'Project locked':'#'+esc(r.project.l))+'</span>');
   r.projBad.forEach(function(t){notes.push('<span class="rc bad" title="No match: pick one from the list">#'+esc(t)+' ?</span>')});
   r.people.forEach(function(n){var c=document.querySelector('#mt_a .chip[data-pp="'+n.replace(/"/g,'')+'"]');if(c)c.classList.add('on');notes.push('<span class="rc pp">@'+esc(n)+'</span>')});
