@@ -870,8 +870,8 @@ body.mob.rpgopen .rpgtags{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px}
 body.mob.rpgopen::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9550}
 .rpgfbtn{margin:0 0 8px}
 body.mob #mobbar{transition:padding .18s ease}body.mob #mobbar button span{transition:opacity .15s}
-body.mob.mobmin #mobbar{padding-top:2px!important;padding-bottom:calc(2px + env(safe-area-inset-bottom))!important}
-body.mob.mobmin #mobbar button span{display:none!important}body.mob.mobmin #mobbar button{padding:5px 0!important}
+body.mob #mobbar{transition:opacity .22s ease,transform .22s ease!important}body.mob.mobmin #mobbar{opacity:0!important;transform:translateY(60%)!important;pointer-events:none!important}
+
 
 /* ===== Seer Mode board ===== */
 .sm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
@@ -916,7 +916,7 @@ body.mob.mobmin #mobbar button span{display:none!important}body.mob.mobmin #mobb
 @media (max-width:820px){#rptHL{font-size:16px!important}}
 body.mob #rptHL{font-size:16px!important}
 #rptHL .hnp{position:absolute}
-#splash img.spimg{width:min(198px,46vw);height:auto;display:block;user-select:none;-webkit-user-drag:none}
+#splash img.spimg{width:min(124px,30vw);height:auto;display:block;user-select:none;-webkit-user-drag:none}
 body:has(#splash) #mobbar{display:none!important}
 @media (max-width:820px){.rptW #rptT,#rptHL{line-height:1.5!important}}
 body.mob .rptW #rptT,body.mob #rptHL{line-height:1.5!important}
