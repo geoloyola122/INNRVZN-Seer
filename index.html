@@ -3340,5 +3340,10 @@ function repCC(t){var cc=[],body=String(t||'').split('\n').filter(function(l){va
     try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){if(check['_'+k])return;check['_'+k]=1}fire(h)}
   setInterval(check,30000);setTimeout(check,5000);
   document.addEventListener('click',function ask(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}document.removeEventListener('click',ask,true)},true)})();
+
+/* links from Seer emails: ?go=report opens Reports with the report box ready */
+(function(){try{var q=new URLSearchParams(location.search);if(q.get('go')!=='report')return;history.replaceState(null,'',location.pathname);
+  var tries=0;(function go(){if(document.getElementById('splash')||document.getElementById('login')&&document.getElementById('login').style.display==='flex'||typeof enterWS!=='function'){if(++tries<120)setTimeout(go,500);return}
+    try{run('setWorkspace','reports').catch(function(){});enterWS('reports');setTimeout(function(){var t=document.getElementById('rptT');if(t)t.focus()},400)}catch(e){}})()}catch(e){}})();
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}go()})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
