@@ -954,6 +954,8 @@ body.mob .rcard textarea{font-size:16px}
 .rlink{color:var(--acc);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 40%,transparent);text-underline-offset:2px;word-break:break-word}.rlink:hover{text-decoration-color:var(--acc)}
 .trepw .rrow{border:0;padding:0;background:transparent}
 .rcard:focus-within{z-index:20}.rcf:focus-within{z-index:30}.rcard .rsug{z-index:40}
+.rctagh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px}.rctagh .chip{font-size:12px;padding:2px 9px}.rctagh .chip b{color:var(--acc);font-weight:600}
+.rctx{border:0;background:transparent;color:var(--mute);cursor:pointer;font-size:12px;padding:2px 4px}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -3485,5 +3487,23 @@ document.addEventListener('keydown',function(e){var ta=e.target,p=rcPfx(ta);if(!
 function rcFix(e){var ta=e.target,p=rcPfx(ta);if(!p||ta.selectionStart!==ta.selectionEnd)return;var a=ta.selectionStart,L=rcLine(ta.value,a),mk=rcMark(L.t,p);
   if(mk&&a<L.ls+mk.length)ta.setSelectionRange(L.ls+mk.length,L.ls+mk.length)}
 document.addEventListener('click',rcFix);document.addEventListener('keyup',function(e){if(/^(Arrow|Home|End|Page)/.test(e.key))rcFix(e)});
+
+/* Card fields: a known name typed without # (e.g. "Matt Habit") gets a one-tap "→ #Matt_Habit" suggestion under the field. */
+var RCTN=null,RCTNK='',RCTNO={};
+function rcNames(){var k=((D&&D.campaigns)||[]).length+'|'+((D&&D.clients)||[]).length+'|'+((typeof LBL!=='undefined'&&LBL&&LBL.artists)||[]).length;if(RCTN&&RCTNK===k)return RCTN;RCTNK=k;
+  var seen={},out=[];(typeof mtCands==='function'?mtCands():[]).forEach(function(c){var n=String(c.n||'').trim();if(!n||n.indexOf('·')>-1||n.length<4||/^(internal|deck)$/i.test(n))return;var l=n.toLowerCase();if(seen[l])return;seen[l]=1;out.push(n)});
+  out.sort(function(a,b){return b.length-a.length});return RCTN=out}
+function rcEsc(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+function rcFind(v){var hits=[],used=[];rcNames().forEach(function(n){var re=new RegExp('(^|[^#@\\w])('+rcEsc(n).replace(/\s+/g,'[\\s_]+')+')(?![\\w])','i'),m=re.exec(v);if(!m||RCTNO[n.toLowerCase()])return;
+    var st=m.index+m[1].length,en=st+m[2].length;if(used.some(function(u){return st<u[1]&&en>u[0]}))return;used.push([st,en]);hits.push({n:n,st:st,en:en})});return hits.slice(0,3)}
+function rcHint(ta){var w=ta.parentNode,h=w.querySelector('.rctagh'),hits=ta.dataset.rc&&!/\|cc$/.test(ta.dataset.rc)?rcFind(ta.value):[];
+  if(!hits.length){if(h)h.remove();return}if(!h){h=document.createElement('div');h.className='rctagh';w.appendChild(h)}
+  h.innerHTML=hits.map(function(x){return'<button type="button" class="chip" data-rctag="'+esc(x.n)+'" title="Turn it into a tag">'+esc(ta.value.slice(x.st,x.en))+' → <b>#'+esc(x.n.replace(/\s+/g,'_'))+'</b></button>'}).join('')+'<button type="button" class="rctx" data-rctagno="'+esc(hits.map(function(x){return x.n}).join('|'))+'" title="Not a tag">✕</button>'}
+var _rch=null;document.addEventListener('input',function(e){var ta=e.target;if(!ta.dataset||!ta.dataset.rc)return;clearTimeout(_rch);_rch=setTimeout(function(){rcHint(ta)},250)});
+document.addEventListener('mousedown',function(e){var b=e.target.closest&&e.target.closest('[data-rctag],[data-rctagno]');if(b)e.preventDefault()},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rctag],[data-rctagno]');if(!b)return;var ta=b.closest('.rcf').querySelector('textarea');if(!ta)return;
+  if(b.dataset.rctagno){b.dataset.rctagno.split('|').forEach(function(n){RCTNO[n.toLowerCase()]=1});rcHint(ta);return}
+  var n=b.dataset.rctag,x=rcFind(ta.value).filter(function(h){return h.n===n})[0];if(!x)return rcHint(ta);
+  var tag='#'+n.replace(/\s+/g,'_'),v=ta.value.slice(0,x.st)+tag+ta.value.slice(x.en);rcSet(ta,v,x.st+tag.length);ta.focus();rcHint(ta)});
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}go()})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
