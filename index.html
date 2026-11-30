@@ -952,6 +952,7 @@ body.mob .rcard textarea{font-size:16px}
 .rcard textarea:hover{border-color:var(--line)!important}.rcard textarea:focus{border-color:color-mix(in srgb,var(--acc) 55%,transparent)!important}
 .rccw{display:block!important;margin-top:0!important}.rccw .rcl{margin:6px 0 0!important;display:block}.rccw>button{margin-top:4px}
 .rlink{color:var(--acc);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 40%,transparent);text-underline-offset:2px;word-break:break-word}.rlink:hover{text-decoration-color:var(--acc)}
+.trepw .rrow{border:0;padding:0;background:transparent}
 #signin{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;font:15px system-ui,-apple-system,Segoe UI,sans-serif}#signin img{width:220px;max-width:70%;height:auto}#signin h1{margin:0;font-size:20px;font-weight:650}#signin p{margin:0;color:var(--mute);max-width:340px;line-height:1.5}#signin button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer}#signin button:disabled{opacity:.6}#signin-msg{color:var(--amber);min-height:18px;font-size:13px}
 html:has(#splash),body:has(#splash){background:var(--bg)!important}
 </style><script>if(/^https?:$/.test(location.protocol))document.documentElement.classList.add('web')</script><script>(function(){var t='';try{t=localStorage.getItem('ta_theme')||''}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var b='acrylic';try{b=localStorage.getItem('ta_bd')||'acrylic'}catch(e){}if(b!=='solid')document.documentElement.classList.add('clear')})()</script><!--VENDOR-->
@@ -1082,7 +1083,7 @@ function mine(t){return !who||t.owner.toLowerCase().indexOf(who.toLowerCase())>-
 function sortT(a,b){if(a.bump!==b.bump)return a.bump?1:-1;var x=parseDue(a.due),y=parseDue(b.due);return(x?x:9e15)-(y?y:9e15)}
 function taskHtml(t){var d=parseDue(t.due),od=d&&d<today();
   return'<div class="t'+(od?' od':'')+(t.deliv?' dlvt':'')+'">'+(t.deliv?'<button class="dlvb" data-dlv="'+t.row+'" data-n="'+esc(t.task)+'" data-f="'+esc(t.forName)+'" title="Submit the deliverable to complete this task">◆</button>':'<input type="checkbox" data-r="'+t.row+'" data-n="'+esc(t.task)+'" title="Complete">')+'<div class="n"><span class="tn" data-task="'+t.row+'" style="cursor:pointer">'+esc(t.task)+'</span>'+(TFRESH[t.row+'|'+t.task]?'<span class="rnew">New</span>':'')+
-  '<div class="m">'+(t.deliv?'<span class="dlvtag">Deliverable</span> ':'')+'<span class="otag" data-otag="'+esc(t.forName)+'">'+esc(t.forName)+'</span>'+(isPME(t.forName)?' <span class="pmetag">PME</span>':'')+' · '+esc(ownF(t.owner)||'No owner')+' · '+(od?'<span style="color:var(--red)">':'<span>')+fmt(d)+(t.dueTime?' '+esc(t.dueTime):'')+'</span>'+(t.notes&&noR(t.notes)?' · '+esc(noR(t.notes).slice(0,90)):'')+'</div></div>'+
+  '<div class="m">'+(t.deliv?'<span class="dlvtag">Deliverable</span> ':'')+'<span class="otag" data-otag="'+esc(t.forName)+'">'+esc(t.forName)+'</span>'+(isPME(t.forName)?' <span class="pmetag">PME</span>':'')+' · '+esc(ownF(t.owner)||'No owner')+' · '+(od?'<span style="color:var(--red)">':'<span>')+fmt(d)+(t.dueTime?' '+esc(t.dueTime):'')+'</span>'+(t.notes&&tNote(t.notes)?' · '+esc(tNote(t.notes).slice(0,90)):'')+tRepLink(t)+'</div></div>'+
   '<div class="acts"><button data-s="1" data-r="'+t.row+'" data-n="'+esc(t.task)+'">+1d</button> <button data-s="7" data-r="'+t.row+'" data-n="'+esc(t.task)+'">+1w</button></div></div>'}
 var Q='';
 function has(a,b){return a&&b&&String(a).toLowerCase().indexOf(String(b).toLowerCase())>-1}
@@ -3328,7 +3329,7 @@ function smBuild(){var R=smRange(),cards={},reps=smReplies(),today=isoToday();va
 function smUpHtml(u){var d=new Date(u.date+'T00:00:00'),day=isNaN(d)?u.date:d.toLocaleDateString(undefined,{weekday:'short'});
   var who=String(u.by||'').split(' ')[0];var t=esc(u.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">link</a>');return'<div class="sm-up"><b>'+esc(day)+' · '+esc(who)+'</b>'+t+'</div>'}
 function smTkHtml(t){var today=isoToday(),od=t.due&&t.due<today,dd=t.due?new Date(t.due+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
-  return'<label class="sm-tk'+(od?' od':'')+'"><input type="checkbox" '+(t.mrow!=null?'data-smmdone="'+t.mrow+'" data-smmtask="'+esc(t.task)+'"':'data-smdone="'+t.row+'"')+' title="Mark done"><span>'+esc(t.task)+' <span class="w">· '+(t.st&&!/not started/i.test(t.st)?esc(t.st)+' · ':'')+esc(String(t.owner||'').split(',')[0])+(dd?' · '+(od?'overdue '+dd:dd):'')+'</span></span></label>'}
+  return'<label class="sm-tk'+(od?' od':'')+'"><input type="checkbox" '+(t.mrow!=null?'data-smmdone="'+t.mrow+'" data-smmtask="'+esc(t.task)+'"':'data-smdone="'+t.row+'"')+' title="Mark done"><span>'+esc(t.task)+' <span class="w">· '+(t.st&&!/not started/i.test(t.st)?esc(t.st)+' · ':'')+esc(String(t.owner||'').split(',')[0])+(dd?' · '+(od?'overdue '+dd:dd):'')+'</span>'+(t.row!=null&&t.mrow==null?tRepLink(((D&&D.tasks)||[]).filter(function(x){return x.row===t.row})[0]||{}):'')+'</span></label>'}
 function smBlock(b,key,lim){var ups=b.ups.slice().reverse(),olds=b.old.slice().reverse(),h='',all=SM.more[key];
   if(ups.length){h+='<div class="sm-lab">Updates · '+ups.length+'</div>'+(all?ups:ups.slice(0,lim)).map(smUpHtml).join('')}
   else if(olds.length&&lim){h+='<div class="sm-lab">Earlier, no reply yet</div>'+(all?olds:olds.slice(0,2)).map(smUpHtml).join('')}
@@ -3450,5 +3451,18 @@ document.addEventListener('keydown',function(e){var ta=e.target,p=rcPfx(ta);if(!
 document.addEventListener('paste',function(e){var ta=e.target,p=rcPfx(ta);if(!p)return;var t=e.clipboardData&&e.clipboardData.getData('text');if(!t||t.indexOf('\n')<0)return;e.preventDefault();
   var L=t.split(/\r?\n/).map(function(l){l=l.trim().replace(/^([•\-*☐📅]|\[\s?\])\s*/,'');return l?p+l:''}).filter(Boolean),a=ta.selectionStart,v=ta.value,ls=v.lastIndexOf('\n',a-1)+1,cur=v.slice(ls,a);
   if(cur===p)L[0]=L[0].slice(p.length);var ins=L.join('\n');rcSet(ta,v.slice(0,a)+ins+v.slice(ta.selectionEnd),a+ins.length)});
+
+/* Tasks link back to the report they came from: [R:id] in NOTES, or "From report · date · name". */
+function tNote(n){return noR(n).replace(/\s*From report[^\n]*/g,'').trim()}
+function taskRep(t){var n=String(t&&t.notes||''),m,L=(typeof REP!=='undefined'&&REP)||[];if(!n||!L.length)return null;
+  if((m=/\[R:([^\]]+)\]/.exec(n))){var a=L.filter(function(r){return r.rid===m[1]})[0];if(a)return a}
+  if((m=/From report[^·\n]*·\s*(\d{4}-\d\d-\d\d)\s*·\s*([^\[\n]+)/.exec(n))){var d=m[1],by=m[2].trim().toLowerCase(),c=L.filter(function(r){return r.date===d&&String(r.by).trim().toLowerCase()===by});
+    if(c.length>1){var k=String(t.task||'').toLowerCase().slice(0,24),h=c.filter(function(r){return String(r.text).toLowerCase().indexOf(k)>-1})[0];if(h)return h}return c[0]||null}return null}
+function tRepLink(t){if(!/\[R:|From report/.test(String(t&&t.notes||'')))return'';var r=taskRep(t);
+  return' · <a class="rlink" data-trep="'+(r?r.row:'')+'" data-trn="'+esc(String(t.notes||'').slice(0,400))+'" data-trt="'+esc(t.task||'')+'" title="Open the report this task came from">Report ↗</a>'}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-trep]');if(!a)return;e.preventDefault();e.stopPropagation();
+  var show=function(){var r=(a.dataset.trep&&repFind(+a.dataset.trep))||taskRep({notes:a.dataset.trn,task:a.dataset.trt});if(!r)return toast('Could not find that report');
+    openDr('<div class="m" style="color:var(--mute);font-size:12px">Report this task came from</div><div class="trepw">'+repRow(r)+'</div>')};
+  if(typeof REP==='undefined'||REP===null){toast('Loading reports…');Promise.resolve(repLoad()).then(show)}else show()},true);
 </script>
 <script>(function(){var v=document.getElementById("spv");function go(){window.__splashGo&&window.__splashGo()}go()})();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script></body></html>
