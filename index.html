@@ -4167,7 +4167,7 @@ var UX = (function () {
 
   /* ---------- settings (persisted; changes propagate immediately) ---------- */
   var DEFAULTS = {
-    motion: { enabled: true, profile: 'standard', intensity: 1, speed: 1, reduced: 'auto', cats: { entrance: true, hover: true, press: true, transition: true, feedback: true } },
+    motion: { enabled: true, profile: 'standard', intensity: 1, speed: 1, reduced: 'off', cats: { entrance: true, hover: true, press: true, transition: true, feedback: true } },
     audio: { enabled: true, volume: 1, cats: { navigation: 1, interaction: 1, window: 1, feedback: 1, loading: 1 }, off: {}, vols: {} },
     perf: { maxAnims: 14, maxSounds: 4, soundWindow: 200, preload: true },
     overrides: {}
@@ -4176,6 +4176,8 @@ var UX = (function () {
   function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) { a[k] = merge(a[k] && typeof a[k] === 'object' ? a[k] : {}, b[k]); } else a[k] = b[k]; } return a; }
   var S = clone(DEFAULTS);
   try { merge(S, JSON.parse(localStorage.getItem(LSK) || '{}')); } catch (e) {}
+  /* Seer plays its own motion by default; the device's reduce-motion setting only applies if chosen in Experience */
+  try { if (localStorage.getItem('seer.ux.rv') !== '2') { if (S.motion.reduced === 'auto') S.motion.reduced = 'off'; localStorage.setItem('seer.ux.rv', '2'); localStorage.setItem(LSK, JSON.stringify(S)); } } catch (e) {}
   /* adopt the older switches so nobody loses their choice */
   try { if (localStorage.getItem('seer.motion') === 'off') S.motion.enabled = false; if (localStorage.getItem('seer.sound') === 'off') S.audio.enabled = false; } catch (e) {}
   var listeners = [];
@@ -4434,7 +4436,7 @@ var UX = (function () {
     var last = null, tChg = 0, firstFill = false;
     var wrapped = function () {
       var v = document.getElementById('v'), wasLoading = !!(v && v.querySelector('.skel,.empty.eyel')); var res = orig.apply(this, arguments);
-      var key = [typeof WS !== 'undefined' ? WS : '', typeof view !== 'undefined' ? view : '', (typeof EP !== 'undefined' && EP) ? (EP.k + ':' + EP.n + ':' + (EP.tab || '')) : '', typeof MTAB !== 'undefined' ? MTAB : ''].join('|');
+      var key = [typeof WS !== 'undefined' ? WS : '', typeof view !== 'undefined' ? view : '', (typeof EP !== 'undefined' && EP) ? (EP.k + ':' + EP.n + ':' + (EP.tab || '')) : '', typeof MTAB !== 'undefined' ? MTAB : '', document.body.classList.contains('mob') ? 'm' : 'd'].join('|');
       var now = Date.now(), loaded = wasLoading && v && !v.querySelector('.skel,.empty.eyel');
       if (last !== null && key !== last) { tChg = now; invalidate(); requestAnimationFrame(function () { enter(v); }); }
       else if (loaded && (!firstFill || now - tChg < 5000)) { invalidate(); requestAnimationFrame(function () { enter(v); }); }
