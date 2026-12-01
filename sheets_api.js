@@ -14,7 +14,7 @@
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.12.01.1411';   // stamped by release.py
+  var WEB_VERSION = '2026.12.01.1637';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -1026,8 +1026,29 @@
     await sUpdate_(SHEET_ID, 'CAMPAIGNS!' + col + c.row, [[String(value)]]);
     return { ok: true };
   }
+  async function itemMove(name, parent) {
+    name = String(name || '').trim(); parent = String(parent || '').trim();
+    var lc = function (x) { return String(x || '').trim().toLowerCase(); }, d = await getData(), camps = d.campaigns || [], clients = d.clients || [];
+    var c = camps.filter(function (x) { return lc(x.name) === lc(name); })[0];
+    if (!c) throw new Error('Unknown item: ' + name);
+    var kids = camps.filter(function (x) { return lc(x.parent) === lc(c.name); });
+    var typ = '', par = '', cli = c.client || '';
+    if (parent) {
+      if (lc(parent) === lc(name)) throw new Error('An item cannot go under itself.');
+      var pj = camps.filter(function (x) { return lc(x.name) === lc(parent) && !x.parent; })[0], cl = clients.filter(function (x) { return lc(x.name) === lc(parent); })[0];
+      if (pj) { if (kids.length) throw new Error(name + ' has sub-items of its own. Move those out first.'); typ = 'Sub-project'; par = pj.name; cli = pj.client || ''; }
+      else if (cl) cli = cl.name;
+      else throw new Error('No client or item called ' + parent + '.');
+    } else if (c.parent) {
+      var pp = camps.filter(function (x) { return lc(x.name) === lc(c.parent); })[0]; cli = (pp && pp.client) || cli;
+    }
+    await sUpdate_(SHEET_ID, 'CAMPAIGNS!AQ' + c.row + ':AR' + c.row, [[typ, par]]);
+    await sUpdate_(SHEET_ID, 'CAMPAIGNS!I' + c.row, [[cli]]);
+    for (var i = 0; i < kids.length; i++) await sUpdate_(SHEET_ID, 'CAMPAIGNS!I' + kids[i].row, [[cli]]);
+    return { ok: true };
+  }
   var A = {
-    subprojectAdd: subprojectAdd, projectSet: projectSet,
+    subprojectAdd: subprojectAdd, projectSet: projectSet, itemMove: itemMove,
     getData: getData, addTask: addTask, completeTask: completeTask, snoozeTask: snoozeTask, setCampaignStatus: setCampaignStatus,
     driveStatus: driveStatus, driveConnect: driveStatus, driveDisconnect: driveStatus, driveFind: driveFind, driveSetRoot: driveSetRoot,
     driveCreateRoot: driveCreateRoot, createFolder: ensureFolder_, submitDeliverable: submitDeliverable, uploadDeliverableData: uploadDeliverableData,
