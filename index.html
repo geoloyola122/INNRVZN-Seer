@@ -1586,7 +1586,7 @@ function calMeet(all){var map={};(D.meetings||[]).forEach(function(m){var d=pars
 function calDue(all){var map={};D.tasks.filter(vis).forEach(function(t){if(!all&&!mine(t))return;var d=parseDue(t.due);if(!d)return;var k=iso(d);(map[k]=map[k]||[]).push(t)});return map}
 function calRel(mm,big){if(big||typeof LBL==='undefined'||!LBL)return mm;var o={};Object.keys(mm).forEach(function(k){o[k]=mm[k].slice()});
   (LBL.releases||[]).forEach(function(r){var d=parseDue(r.date);if(!d)return;var k=iso(d);(o[k]=o[k]||[]).push({row:-1,subject:'Release: '+r.release,client:r.artist,status:'Release',date:r.date,time:''})});return o}
-function calHtml(big){calInit();var all=big?UI.calAll:false,mm=calRel(calMeet(all),big),dm=(big&&UI.calTasks)?calDue(all):{},first=new Date(CAL.y,CAL.m,1),st=new Date(CAL.y,CAL.m,1-first.getDay()),tk=iso(today());
+function calHtml(big){calInit();if(cxMobOn())return calMob(calRel(calMeet(big?UI.calAll:false),big));var all=big?UI.calAll:false,mm=calRel(calMeet(all),big),dm=(big&&UI.calTasks)?calDue(all):{},first=new Date(CAL.y,CAL.m,1),st=new Date(CAL.y,CAL.m,1-first.getDay()),tk=iso(today());
   var hd='<div class="calhd"><b>'+MN[CAL.m]+' '+CAL.y+'</b><span class="seg"><button class="chip" data-cal="prev">‹</button><button class="chip" data-cal="today">Today</button><button class="chip" data-cal="next">›</button></span></div>';
   var g='<div class="cal'+(big?' big':'')+'">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(d){return'<div class="dow">'+d+'</div>'}).join('');
   for(var i=0;i<42;i++){var d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=iso(d),ms=mm[k]||[],ts=dm[k]||[];
@@ -1598,6 +1598,16 @@ function calHtml(big){calInit();var all=big?UI.calAll:false,mm=calRel(calMeet(al
   CAL.mm=mm;CAL.dm=dm;var ag='<div class="agenda">';
   if(!big){var up=[],tk2=iso(today());Object.keys(mm).sort().forEach(function(k){if(k>=tk2)mm[k].forEach(function(m){if(up.length<5)up.push(m)})});if(up.length)ag+='<h3>Up next</h3>'+meetList(up)}
   return'<div class="calwrap'+(big?' big':'')+'"><div class="calmain">'+hd+g+'</div>'+ag+'</div></div>'}
+function calMob(mm){var sel=parseDue(CAL.sel)||today(),ws=new Date(sel.getFullYear(),sel.getMonth(),sel.getDate()-sel.getDay()),tk=iso(today()),sk=iso(sel);
+  var g='<div class="calhd"><b>'+MN[sel.getMonth()]+' '+sel.getFullYear()+'</b><span class="seg"><button class="chip" data-calwk="-1">\u2039</button><button class="chip" data-calwk="0">Today</button><button class="chip" data-calwk="1">\u203a</button></span></div><div class="cxwk">';
+  for(var i=0;i<7;i++){var c=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i),k=iso(c),ms=mm[k]||[];
+    g+='<button type="button" class="cxwd'+(k===sk?' sel':'')+(k===tk?' today':'')+'" data-calwd="'+k+'"><small>'+c.toLocaleDateString('en-US',{weekday:'short'})+'</small><b>'+c.getDate()+'</b><span class="cxdots">'+ms.slice(0,3).map(function(){return'<i style="--c:var(--acc)"></i>'}).join('')+'</span></button>'}
+  g+='</div>';CAL.mm=mm;
+  var day=mm[sk]||[],up=[],tk2=iso(today());Object.keys(mm).sort().forEach(function(k){if(k>=tk2&&k!==sk)mm[k].forEach(function(m){if(up.length<4)up.push(m)})});
+  return'<div class="calwrap"><div class="calmain">'+g+'<div class="cxdl"><div class="cxdh"><b>'+sel.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'</b></div>'+(day.length?meetList(day):'<div class="empty">No meetings this day.</div>')+'</div></div>'+(up.length?'<div class="agenda"><h3>Up next</h3>'+meetList(up)+'</div>':'')+'</div>'}
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-calwd],[data-calwk]');if(!t)return;e.preventDefault();e.stopPropagation();calInit();
+  var d=parseDue(CAL.sel)||today();if(t.dataset.calwd)d=parseDue(t.dataset.calwd);else{var k=+t.dataset.calwk;d=k===0?today():new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*k)}
+  CAL.sel=iso(d);CAL.y=d.getFullYear();CAL.m=d.getMonth();render()},true);
 function renderCal(v){v.innerHTML='<div class="bar"><button class="chip'+(UI.calTasks?' on':'')+'" data-caltasks>Task due dates</button></div><div class="pane">'+calHtml(true)+'</div>'}
 
 
@@ -4318,6 +4328,13 @@ html body #rptPane .rcwrap.rcin>.rctab{animation:rcintab .46s ease both}
 .mcard .mwho{margin-top:3px;font-size:12px}.mcard .magd{margin-top:2px;font-size:12px;opacity:.85}
 .mrow .tm{color:var(--acc);font-weight:700}.mrow .tm .m{color:var(--acc);font-weight:600}
 .rmeet b{color:var(--text)}.rmeet .m{color:var(--acc);font-weight:600}
+
+/* ---- phone fixes: item tabs, thread cards, meeting form, links ---- */
+body.mob .eptabs button{padding:10px 4px;font-size:13px;white-space:nowrap;flex:1 1 auto;min-width:0}
+body.mob .eptabs{background:transparent!important}
+body.mob .rmsg{max-width:100%}
+body.mob .mtf .r3{grid-template-columns:1fr 1fr}body.mob .mtf .r3>label:first-child{grid-column:1/-1}
+body.mob .t .m a,body.mob .rlink{white-space:nowrap}
 </style><script>/* phone layout v2 js */
 (function(){
 function mob(){return document.body.classList.contains('mob')}
