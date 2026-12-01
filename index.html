@@ -1842,7 +1842,7 @@ function repParse(text){var cs=repCands(),tags=[],bad=[],ppl=[],badp=[],m,re=/#(
   while((m=re.exec(text))){if(gMod(m[1]))continue;var q=repNorm(m[1]),hit=cs.filter(function(c){return c.n.toLowerCase()===q})[0];
     if(hit){if(tags.indexOf(hit.n)<0)tags.push(hit.n)}else if(bad.indexOf(m[1])<0)bad.push(m[1])}
   var pe=((D&&D.people)||[]),re2=/@([^\s#@]+)/g;
-  while((m=re2.exec(text))){var q2=repNorm(m[1]),h2=pe.filter(function(n){return n.toLowerCase()===q2})[0]||(function(){var h=pe.filter(function(n){return n.toLowerCase().indexOf(q2)===0});return h.length===1?h[0]:null})();
+  while((m=re2.exec(text))){m[1]=m[1].replace(/[,;:.!?)\]]+$/,'');var q2=repNorm(m[1]),h2=pe.filter(function(n){return n.toLowerCase()===q2})[0]||(function(){var h=pe.filter(function(n){return n.toLowerCase().indexOf(q2)===0});return h.length===1?h[0]:null})();
     if(h2){if(ppl.indexOf(h2)<0)ppl.push(h2)}else if(badp.indexOf(m[1])<0)badp.push(m[1])}
   return{tags:tags,bad:bad,people:ppl,badp:badp}}
 function repPrev(){if(gIsGrouped(RPT.text))return gPreview();var _b=repParse(RPT.text||'').bad;return repPrev0()+(_b.length?'<div class="gprev">'+_b.map(function(t){return'<div>'+gAddHtml(t.replace(/_/g,' '))+'</div>'}).join('')+'</div>':'')}
@@ -2386,7 +2386,7 @@ function gWhen(s){var re=/\b(today|tomorrow|mon(?:day)?|tue(?:s|sday)?|wed(?:nes
   return d?{d:d,txt:m[0]}:null}
 function gTime(s){var m=/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(s);if(!m)return null;var h=+m[1],mi=m[2]||'00';if(h<1||h>12)return null;return{t:h+':'+mi+' '+m[3].toUpperCase(),txt:m[0]}}
 var GALIAS={migo:'emilio constantino',eli:'elijah salvosa',elijah:'elijah salvosa'};function gPerson(tok){return gMemo('p|'+tok,function(){return gPerson0(tok)})}
-function gPerson0(tok){var q=repNorm(tok),pe=(D&&D.people)||[];q=GALIAS[q]||q;return pe.filter(function(n){return n.toLowerCase()===q})[0]||(function(){var h=pe.filter(function(n){return n.toLowerCase().indexOf(q)===0||n.toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0})});return h.length===1?h[0]:null})()}
+function gPerson0(tok){var q=repNorm(String(tok).replace(/[,;:.!?)\]]+$/,'')),pe=(D&&D.people)||[];q=GALIAS[q]||q;return pe.filter(function(n){return n.toLowerCase()===q})[0]||(function(){var h=pe.filter(function(n){return n.toLowerCase().indexOf(q)===0||n.toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0})});return h.length===1?h[0]:null})()}
 function gTag(tok,exact){return gMemo('t|'+tok+'|'+(exact?1:0),function(){return gTag0(tok,exact)})}
 function gTag0(tok,exact){var q=repNorm(tok),cs=repCands(),ex=cs.filter(function(c){return c.n.toLowerCase()===q}),pk=TAGK[q];return(pk&&ex.filter(function(c){return(KFOLD[c.k]||c.k)===pk||c.k===pk})[0])||ex.filter(function(c){return c.k!=='Brand'&&c.k!=='Contact'})[0]||ex[0]||(exact?null:(function(){var h=cs.filter(function(c){return c.n.toLowerCase().indexOf(q)===0});return h.length===1?h[0]:null})())}
 var _gmD=null,_gm={};function gMemo(k,f){var d=(typeof D!=='undefined'&&D)||null;if(d!==_gmD){_gmD=d;_gm={}}if(!(k in _gm))_gm[k]=f();return _gm[k]}
@@ -2405,7 +2405,7 @@ function gIsGrouped(t){return /(^|\n)\s*(☐|📦)/.test(t||'')||/(^|\n)\s*#(tas
 function gParse(text){var groups=[],g=null,sec='update',errs=[];
   function open(tag){lastG=null;g={tag:tag,updates:[],tasks:[],meetings:[],labels:[],also:[]};groups.push(g);sec='update';lastIt=null}
   function item(line){line=line.trim();if(!line)return;if(!g){if(lastG){g=lastG;lastG=null}else open(null)}
-    var ppl=[],m,re=/@([^\s#@]+)/g;while((m=re.exec(line))){var p=gPerson(m[1]);if(p){if(ppl.indexOf(p)<0)ppl.push(p)}else errs.push('Unknown person @'+m[1])}
+    var ppl=[],m,re=/@([^\s#@]+)/g;while((m=re.exec(line))){var nm=m[1].replace(/[,;:.!?)\]]+$/,''),p=gPerson(nm);if(p){if(ppl.indexOf(p)<0)ppl.push(p)}else errs.push('Unknown person @'+nm)}
     if(sec==='update'&&!/^cc\s*:/i.test(line)&&gTime(line)&&gWhen(line)&&/\b(meet|meeting|call|sync|catch ?up|huddle|presentation|pitch|review|zoom|gmeet|w\/)\b/i.test(line)){var s1=sec;sec='meeting';item(line);sec=s1;return}
     if(sec==='update'||/^cc\s*:/i.test(line)){g.updates.push(line);lastIt=/^cc\s*:/i.test(line)?null:{k:'u',i:g.updates.length-1};return}
     var wn=gWhen(line),tm=(sec==='meeting'||sec==='event')?gTime(line):null,name=line.replace(/@[^\s#@]+/g,'');if(wn)name=name.replace(wn.txt,'');if(tm)name=name.replace(tm.txt,'');
