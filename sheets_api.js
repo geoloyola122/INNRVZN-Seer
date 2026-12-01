@@ -14,7 +14,7 @@
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.11.30.2255';   // stamped by release.py
+  var WEB_VERSION = '2026.12.01.1152';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -597,6 +597,41 @@
     await sUpdate_(REPORTS_ID, 'REPORTS!C' + row + ':E' + row, [[(entry.tags || []).join(' | '), (entry.people || []).join(' | '), text]]);
     return { ok: true };
   }
+  /* report fix */
+  var fixesOk_ = false;
+  async function reportFix(row, expected, entry) {
+    var text = String((entry && entry.text) || '').trim(); if (!text) throw new Error('The fixed report cannot be empty.');
+    var old = await repRow_(row, expected, false), who = (await meName_()) || email, n = new Date();
+    await sUpdate_(REPORTS_ID, 'REPORTS!C' + row + ':E' + row, [[(entry.tags || []).join(' | '), (entry.people || []).join(' | '), text]]);
+    if (entry.rid) await apiOn(REPORTS_ID, 'PUT', '/values/' + encodeURIComponent('REPORTS!K' + row), { valueInputOption: 'RAW' }, { values: [[String(entry.rid)]] });
+    var logged = true;
+    try {
+      if (!fixesOk_) {
+        var meta = await apiOn(REPORTS_ID, 'GET', '', { fields: 'sheets.properties.title' });
+        if (!(meta.sheets || []).some(function (x) { return x.properties.title === 'FIXES'; })) {
+          await apiOn(REPORTS_ID, 'POST', ':batchUpdate', null, { requests: [{ addSheet: { properties: { title: 'FIXES', gridProperties: { frozenRowCount: 1 } } } }] });
+          await apiOn(REPORTS_ID, 'PUT', '/values/' + encodeURIComponent('FIXES!A1:H1'), { valueInputOption: 'RAW' }, { values: [['Fixed at', 'Report ID', 'Report row', 'Written by', 'Report date', 'Fixed by', 'Original report', 'Fixed report']] });
+        }
+        fixesOk_ = true;
+      }
+      await sAppend_(REPORTS_ID, 'FIXES!A:H', [[dateNow() + ' ' + ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2), String(entry.rid || entry.ridAll || ''), +row, old[1], old[0], who, String(expected), text]]);
+    } catch (e) { logged = false; }
+    return { ok: true, logged: logged };
+  }
+  async function reportFixes() {
+    var rows; try { rows = await sv_(REPORTS_ID, 'FIXES!A2:H'); } catch (e) { return {}; }
+    var out = {};
+    rows.forEach(function (r) { r = pad_(r, 8).map(pstr_); var k = r[1].trim() ? 'R:' + r[1].trim() : 'row' + String(r[2]).trim();
+      (out[k] = out[k] || []).push({ text: r[6], by: r[3], date: r[4], fixer: r[5], at: r[0] }); });
+    return out;
+  }
+  /* /report fix */
+  /* notifications */
+  async function getNotifs() {
+    var v; try { v = await sv_(REPORTS_ID, 'NOTIFS!A2:E'); } catch (e) { return { items: [] }; }
+    return { items: v.slice(-300).map(function (r) { r = pad_(r, 5).map(pstr_); return { at: r[0], to: r[1], by: r[2], subject: r[3], text: r[4] }; }) };
+  }
+  /* /notifications */
   async function reportDelete(row, expected) {
     var old = await repRow_(row, expected, true), n = new Date();
     await sAppend_(REPORTS_ID, 'REMOVED!A:J', [old.concat([(await meName_()) || email, dateNow() + ' ' + ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2)])]);
@@ -1009,7 +1044,7 @@
     labelAddRelease: labelAddRelease, labelAddStat: labelAddStat, labelAddPlaylist: labelAddPlaylist, labelDel: labelDel,
     labelCheckPlaylists: function () { return Promise.reject(new Error('Checking playlists runs in the Seer desktop app (Windows or Mac). Playlists you add here are kept and checked from there.')); },
     getSchema: getSchema, nextCode: nextCode, getRecord: getRecord, updateCell: updateCell, deleteRecord: deleteRecord, addRecord: addRecord,
-    addLog: addLog, meetingSave: meetingSave, meetingMove: meetingMove, connections: connections, reportsData: reportsData, reportAdd: reportAdd, reportEdit: reportEdit, reportDelete: reportDelete, reportMeeting: reportMeeting, reportMark: reportMark, kvGet: kvGet, kvSet: kvSet, setClientStatus: setClientStatus, setLink: setLink, getBacklog: getBacklog, saveBacklog: saveBacklog,
+    addLog: addLog, meetingSave: meetingSave, meetingMove: meetingMove, connections: connections, reportsData: reportsData, reportAdd: reportAdd, reportEdit: reportEdit, getNotifs: getNotifs, reportFix: reportFix, reportFixes: reportFixes, reportDelete: reportDelete, reportMeeting: reportMeeting, reportMark: reportMark, kvGet: kvGet, kvSet: kvSet, setClientStatus: setClientStatus, setLink: setLink, getBacklog: getBacklog, saveBacklog: saveBacklog,
     setBackdrop: function () { return Promise.resolve({ ok: true, skipped: true }); },
     getBackdrop: function () { return Promise.resolve({ mode: 'solid', theme: 'dark' }); },
     endSplash: function () { return Promise.resolve({ ok: true }); },
