@@ -4431,14 +4431,14 @@ var UX = (function () {
      section's loading Eye is replaced by content shortly after. Same rules as before, now owned by the engine. */
   function hookRender() {
     var orig = window.render; if (typeof orig !== 'function' || orig.__ux) return;
-    var last = null, tChg = 0;
+    var last = null, tChg = 0, firstFill = false;
     var wrapped = function () {
       var v = document.getElementById('v'), wasLoading = !!(v && v.querySelector('.skel,.empty.eyel')); var res = orig.apply(this, arguments);
       var key = [typeof WS !== 'undefined' ? WS : '', typeof view !== 'undefined' ? view : '', (typeof EP !== 'undefined' && EP) ? (EP.k + ':' + EP.n + ':' + (EP.tab || '')) : '', typeof MTAB !== 'undefined' ? MTAB : ''].join('|');
       var now = Date.now(), loaded = wasLoading && v && !v.querySelector('.skel,.empty.eyel');
       if (last !== null && key !== last) { tChg = now; invalidate(); requestAnimationFrame(function () { enter(v); }); }
-      else if (loaded && now - tChg < 5000) { invalidate(); requestAnimationFrame(function () { enter(v); }); }
-      last = key; return res;
+      else if (loaded && (!firstFill || now - tChg < 5000)) { invalidate(); requestAnimationFrame(function () { enter(v); }); }
+      if (loaded) firstFill = true; last = key; return res;
     };
     wrapped.__ux = true; window.render = wrapped;
   }
@@ -4450,9 +4450,12 @@ var UX = (function () {
     (window.__afterSplash = window.__afterSplash || []).push(function () {
       var parts = [document.querySelector('header'), document.getElementById('v'), document.getElementById('mobbar')].filter(Boolean);
       root.classList.remove('ux-splash');
-      if (!motionOn('transition')) { enter(document.getElementById('v'), { once: true }); return; }
-      parts.forEach(function (el, i) { animate(el, i === 1 ? 'fade-in' : 'float-in', { profile: 'subtle', delay: i * 140 }); });
-      setTimeout(function () { enter(document.getElementById('v'), { once: true }); }, 160);
+      if (!motionOn('transition')) return;
+      /* sequence: splash gone -> top bar floats down in -> cards float up in, staggered -> phone tab bar */
+      var v = document.getElementById('v'); invalidate();
+      if (parts[0]) animate(parts[0], 'float-in', { profile: 'standard' });
+      var n = v ? enter(v) : 0;
+      if (parts[2]) animate(parts[2], 'float-in', { profile: 'standard', delay: 120 + Math.min(n, 9) * 70 });
     });
     setTimeout(function () { if (!document.getElementById('splash')) root.classList.remove('ux-splash'); }, 15000);   // never strand the app hidden
   }
