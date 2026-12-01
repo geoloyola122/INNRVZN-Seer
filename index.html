@@ -366,7 +366,7 @@ i.medot,.dots i.me{background:#3b82f6!important}i.medot{display:inline-block;wid
 .toast{transition:opacity .2s ease,transform .2s ease}
 .wsh h2{margin:4px 0 2px;font-size:20px}.wsh{margin-bottom:16px}
 @media (prefers-reduced-motion:reduce){#v>*,#wsdd,.acctdd,#wsp .wsbox,#wsp .wscard{animation:none}.card:hover,.wscard:hover,.prow:hover,.nrow:hover{transform:none}}
-@media (max-width:720px){html,body.mob{overflow-x:hidden;max-width:100vw}body.mob main,body.mob .pane,body.mob .dash>*,body.mob .rpage{min-width:0;max-width:100%;box-sizing:border-box}body.mob #qa,body.mob header>#who{display:none!important}body.mob .t .acts{display:none}body.mob .t{flex-wrap:wrap}body.mob .rrow .rtx{overflow-wrap:anywhere}body.mob .calhd{flex-wrap:wrap;gap:6px}body.mob .dash .seg{flex-wrap:wrap}
+@media (max-width:720px){html,body.mob{overflow-x:clip;max-width:100vw}body.mob main,body.mob .pane,body.mob .dash>*,body.mob .rpage{min-width:0;max-width:100%;box-sizing:border-box}body.mob #qa,body.mob header>#who{display:none!important}body.mob .t .acts{display:none}body.mob .t{flex-wrap:wrap}body.mob .rrow .rtx{overflow-wrap:anywhere}body.mob .calhd{flex-wrap:wrap;gap:6px}body.mob .dash .seg{flex-wrap:wrap}
  body.mob header nav,body.mob #wsbtn,body.mob #wsdd,body.mob .gsbtn .m{display:none!important}
  body.mob main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
  #mobbar{position:fixed;left:0;right:0;bottom:0;z-index:9000;display:flex;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.25)}
@@ -4363,6 +4363,11 @@ body.mob .rrow>.rmore{padding:0 18px 10px}
 body.mob header{padding-left:14px!important;padding-right:14px!important;min-width:0;overflow:hidden}
 body.mob header>*{min-width:0}body.mob header>#hlogo,body.mob header .b,body.mob header #acct{flex:none}
 body.mob header>#wsbtn{flex:0 1 auto;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- phone: header must stay put (overflow:hidden on html+body made body a scroll container, so sticky never stuck) ---- */
+html:root,html:root body.mob,html:root body{overflow-x:clip!important;overflow-y:visible!important}
+html:root:root:root:root body.mob header{position:sticky!important;top:0!important;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px!important;overflow:visible!important;background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body.mob{--hdrh:calc(env(safe-area-inset-top,0px) + 64px)}
 </style><script>/* phone layout v2 js */
 (function(){
 function mob(){return document.body.classList.contains('mob')}
