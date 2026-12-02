@@ -3628,9 +3628,9 @@ function smCompiled(){var R=smRange(),q=repNorm(SM.q),g={};
     tags.forEach(function(t){var k=repNorm(t);if((SM.board==='label')!==smIsLabel(t))return;if(q&&k.indexOf(q)<0&&String(r.text||'').toLowerCase().indexOf(q)<0)return;(g[k]=g[k]||{n:t,rs:[]}).rs.push(r)})});
   var newer=function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.row-a.row};Object.keys(g).forEach(function(k){g[k].rs.sort(newer)});
   var keys=Object.keys(g).sort(function(a,b){return newer(g[a].rs[0],g[b].rs[0])});if(!keys.length)return'<div class="sm-empty">No report cards on the '+(SM.board==='label'?'Label':'Plus')+' board for this period.</div>';
-  var vw=(document.getElementById('v')||{}).clientWidth||(innerWidth-56),n=Math.max(1,Math.min(5,Math.floor((vw+18)/398))),cols=[],hs=[];for(var i=0;i<n;i++){cols.push('');hs.push(0)}
+  var vw=(document.getElementById('v')||{}).clientWidth||(innerWidth-56),n=Math.max(1,Math.min(3,Math.floor((vw+14)/304))),cols=[],hs=[];for(var i=0;i<n;i++){cols.push('');hs.push(0)}
   keys.forEach(function(k){var o=g[k],w=1,m=0;o.rs.forEach(function(r){w+=3+Math.min(6,String(r.text||'').length/160)});for(i=1;i<n;i++)if(hs[i]<hs[m])m=i;hs[m]+=w;
-    cols[m]+='<section class="smg"><div class="smgh"><a class="smgn" data-otag="'+esc(o.n)+'">'+hashHtml(o.n)+'</a>'+unregHtml(o.n)+'<span class="m">'+o.rs.length+' card'+(o.rs.length===1?'':'s')+'</span></div>'+(SM.all[k]?o.rs:o.rs.slice(0,SMSHOW)).map(repRow).join('')+(o.rs.length>SMSHOW?'<button type="button" class="small" data-small="'+esc(k)+'">'+(SM.all[k]?'Show less \u25B4':'Show all '+o.rs.length+' \u25BE')+'</button>':'')+'</section>'});
+    var ix=SM._ix=(SM._ix||0)+1;cols[m]+='<section class="smg" data-smkey="'+esc(k)+'"><div class="smgh"><a class="smgn" data-otag="'+esc(o.n)+'">'+hashHtml(o.n)+'</a>'+unregHtml(o.n)+'<span class="m">'+o.rs.length+' card'+(o.rs.length===1?'':'s')+'</span></div>'+(SM.all[k]?o.rs:o.rs.slice(0,SMSHOW)).map(repRow).join('')+(o.rs.length>SMSHOW?'<button type="button" class="small" data-small="'+esc(k)+'">'+(SM.all[k]?'Show less \u25B4':'Show all '+o.rs.length+' \u25BE')+'</button>':'')+'<div class="sm-cmp"><textarea id="smT'+ix+'" data-smta data-top="'+esc(o.n)+'" placeholder="Next steps for '+esc(o.n)+' (\u2610 for a task, @ to mention)"></textarea><div class="sm-row"><button class="b" data-rattach="smT'+ix+'" title="Attach a file">\uD83D\uDCCE</button><button class="b p" data-smpost="'+esc(o.n)+'">Post</button></div></div></section>'});
   return'<div class="smc">'+cols.map(function(c){return'<div class="smcol">'+c+'</div>'}).join('')+'</div>'}
 var _smRz=0;window.addEventListener('resize',function(){if(WS!=='seer')return;clearTimeout(_smRz);_smRz=setTimeout(function(){if(WS==='seer'&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))render()},250)});
 function renderSeer(v){if(REP===null){repLoad();v.innerHTML='<div class="empty eyel">Loading reports…</div>';return}if(!D){load();v.innerHTML='<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>';return}
@@ -3649,7 +3649,7 @@ document.addEventListener('click',function(e){if(WS!=='seer')return;var t=e.targ
   var p=t.closest('[data-smper]');if(p){SM.per=p.dataset.smper;render();return}
   var m=t.closest('[data-smmore]');if(m){SM.more[m.dataset.smmore]=1;render();return}
   var o=t.closest('[data-smopen]');if(o){RPG.tags=[o.dataset.smopen.replace(/\s+/g,'_')];RPG.per='';run('setWorkspace','reports').catch(function(){});enterWS('reports');return}
-  var ps=t.closest('[data-smpost]');if(ps){var cardEl=ps.closest('[data-smkey]'),ta=cardEl.querySelector('textarea'),sel=cardEl.querySelector('[data-smsub]'),txt=(ta.value||'').trim();if(!txt){ta.focus();toast('Write the next steps first');return}
+  var ps=t.closest('[data-smpost]');if(ps){var cardEl=ps.closest('[data-smkey]'),ta=cardEl.querySelector('textarea[data-smta]'),sel=cardEl.querySelector('[data-smsub]'),txt=(ta.value||'').trim();if(!txt){ta.focus();toast('Write the next steps first');return}
     var tag=(sel&&sel.value)||ps.dataset.smpost,key=cardEl.dataset.smkey;ps.disabled=true;
     var body='#'+tag.replace(/\s+/g,'_')+'\n'+txt.split('\n').map(function(l){return/^\s*(☐|tasks?:|meetings?:|events?:)/i.test(l)?l:(l.trim()&&!/^[•\-]/.test(l.trim())?'• '+l.trim():l)}).join('\n');
     if(/☐/.test(body)&&!/^tasks?:/im.test(body))body=body.replace(/\n(\s*☐)/,'\nTasks:\n$1');
@@ -4513,7 +4513,7 @@ body.mob .dtgrid{grid-template-columns:1fr}body.mob .dtg>.m{width:100%}body.mob 
 .rchips.rmulti .rchip.st{margin-left:4px!important}
 
 /* ---- Seer Mode: compiled report cards, grouped by # ---- */
-.smc{display:flex;gap:18px;align-items:flex-start;padding-bottom:60px}.smcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:18px}
+.smc{display:flex;gap:14px;align-items:flex-start;padding-bottom:60px}.smcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
 .smg{min-width:0;padding:12px 12px 14px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--panel) 55%,transparent)}.smg .rrow{margin:10px 0 0!important}
 .smgh{display:flex;align-items:baseline;gap:10px;padding:2px 4px 2px}
 .smgn{font-size:19px;font-weight:700;color:var(--text);cursor:pointer;text-decoration:none}.smgh .m{font-size:12px;color:var(--mute);margin-left:auto}
