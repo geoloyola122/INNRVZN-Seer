@@ -1930,7 +1930,7 @@ function rptFiling(ta){var el=document.getElementById('rptF');if(!el||!ta)return
   if(!head){el.innerHTML='<span class="m">Filing under:</span> <b style="color:var(--amber)">no project yet</b> <span class="m">· start the block with a #tag</span>';return}
   var p=gParse(head.trim()+'\nx'),g=p.groups[0]||null,path=[];if(!g){var t0=gTag((/#([^\s#@]+)/.exec(head)||[])[1]||'',1);if(t0)g={tag:t0}}
   if(g&&g.tag){if(g.cli)path.push(g.cli);path.push(g.tag.missing?null:g.tag.n);if(g.sub)path.push(g.sub.name);if(g.song)path.push(g.song)}
-  el.innerHTML=path.length&&path.indexOf(null)<0?'<span class="m">Filing under:</span> <b>'+path.map(esc).join(' › ')+'</b> <span class="m">· '+sec+'</span>':'<span class="m">Filing under:</span> <b style="color:var(--amber)">'+esc((/#([^\s#@]+)/.exec(head)||['',''])[1].replace(/_/g,' '))+' (not found)</b>'}
+  el.innerHTML=path.length&&path.indexOf(null)<0?'<span class="m">Filing under:</span> <b>'+path.map(esc).join(' › ')+'</b> <span class="m">· '+sec+'</span>':'<span class="m">Filing under:</span> <b>'+esc((/#([^\s#@]+)/.exec(head)||['',''])[1].replace(/_/g,' '))+'</b>'}
 ['input','click','keyup'].forEach(function(ev){document.addEventListener(ev,function(e){if(e.target&&e.target.id==='rptT'){rptFiling(e.target);var ta=e.target,v=ta.value,ps=ta.selectionStart,nx=v.charAt(ps),pn=document.getElementById('rptPane');if(pn)pn.classList.toggle('tagging',/(^|\s)[#@!][^\s#@!]*$/.test(v.slice(0,ps))&&(!nx||/\s/.test(nx)))}})});
 document.addEventListener('focusout',function(e){if(e.target&&e.target.id==='rptT'){var pn=document.getElementById('rptPane');if(pn)pn.classList.remove('tagging')}});
 var RHELP='seer.rpthelp.off';
@@ -2553,7 +2553,8 @@ function tagIssues(text){var out=[],seen={},re=/#([^\s#@]+)(?=[\s]|$)/g,m;
     if(!ms.length){if(!repCands().some(function(c){return c.n.toLowerCase().indexOf(key)===0}))out.push({n:tok.replace(/_/g,' '),kinds:null})}
     else if(kinds.length>1&&!TAGK[key])out.push({n:ms[0].n,kinds:kinds})}
   return out}
-function tagPop(){var ta=document.getElementById('rptT'),box=document.getElementById('tagpop');if(!ta)return;var sg=document.getElementById('rptS');if(sg&&sg.style.display==='block'&&RPT.sug&&RPT.sug.length){if(box)box.style.display='none';return}var is=tagIssues(ta.value);
+function tagPop(){var _o=document.getElementById('tagpop');if(_o)_o.remove();return}
+function tagPop0(){var ta=document.getElementById('rptT'),box=document.getElementById('tagpop');if(!ta)return;var sg=document.getElementById('rptS');if(sg&&sg.style.display==='block'&&RPT.sug&&RPT.sug.length){if(box)box.style.display='none';return}var is=tagIssues(ta.value);
   if(!is.length){if(box)box.style.display='none';return}
   if(!box){box=document.createElement('div');box.id='tagpop';document.body.appendChild(box)}
   var r=ta.getBoundingClientRect(),wx=r.left,wy=r.bottom+8;try{var fnd=function(n){return new RegExp('#'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'[_ ]')+'(?![^\\s#@!])','i').exec(ta.value)},cur=ta.selectionStart,best=null,mt=null;
