@@ -14,7 +14,7 @@
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.12.02.0824';   // stamped by release.py
+  var WEB_VERSION = '2026.12.02.0842';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -1026,6 +1026,44 @@
     await sUpdate_(SHEET_ID, 'CAMPAIGNS!' + col + c.row, [[String(value)]]);
     return { ok: true };
   }
+  var DETAILS_TAB = 'DETAILS', DETAIL_FIELDS = ['labels', 'parent', 'status', 'lead', 'am', 'start', 'end', 'payment', 'next', 'priority', 'contact', 'handles', 'role', 'email', 'phone', 'release', 'notes', 'links'];
+  var DETAIL_HEAD = ['TAG'].concat(DETAIL_FIELDS.map(function (f) { return f.toUpperCase(); }), ['UPDATED', 'BY']);
+  function colL_(i) { return String.fromCharCode(65 + i); }
+  function tagKey_(t) { return String(t || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  async function detailsData() {
+    if (!(DETAILS_TAB in await sheetIds_())) return { rows: [] };
+    var vs = await vals_(DETAILS_TAB + '!A2:' + colL_(DETAIL_HEAD.length - 1)), rows = [];
+    vs.forEach(function (r, i) {
+      r = r.slice(); while (r.length < DETAIL_HEAD.length) r.push('');
+      if (!String(r[0]).trim()) return;
+      var o = { tag: String(r[0]).trim(), row: i + 2 };
+      DETAIL_FIELDS.forEach(function (f, j) { o[f] = String(r[j + 1]); });
+      rows.push(o);
+    });
+    return { rows: rows };
+  }
+  async function detailsSet(tag, field, value) {
+    tag = String(tag || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim(); field = String(field || '').toLowerCase();
+    if (!tag) throw new Error('Which item?');
+    if (DETAIL_FIELDS.indexOf(field) < 0) throw new Error('Unknown setting.');
+    value = String(value == null ? '' : value).slice(0, 4000);
+    if (!(DETAILS_TAB in await sheetIds_())) {
+      await sBatch([{ addSheet: { properties: { title: DETAILS_TAB, gridProperties: { frozenRowCount: 1 } } } }]);
+      await vUpdate(DETAILS_TAB + '!A1:' + colL_(DETAIL_HEAD.length - 1) + '1', [DETAIL_HEAD], 'RAW');
+    }
+    var who = (await meName_()) || email, stamp = dateNow();
+    var names = await vals_(DETAILS_TAB + '!A2:A'), hit = null;
+    names.forEach(function (r, i) { if (hit === null && r && tagKey_(r[0]) === tagKey_(tag)) hit = i + 2; });
+    var col = colL_(1 + DETAIL_FIELDS.indexOf(field));
+    if (hit) {
+      await vUpdate(DETAILS_TAB + '!' + col + hit, [[value]], 'USER_ENTERED');
+      await vUpdate(DETAILS_TAB + '!' + colL_(DETAIL_HEAD.length - 2) + hit + ':' + colL_(DETAIL_HEAD.length - 1) + hit, [[stamp, who]], 'USER_ENTERED');
+    } else {
+      var row = [tag]; DETAIL_FIELDS.forEach(function () { row.push(''); }); row[1 + DETAIL_FIELDS.indexOf(field)] = value; row.push(stamp, who);
+      await vAppend(DETAILS_TAB + '!A:A', [row], 'USER_ENTERED');
+    }
+    return { ok: true };
+  }
   async function itemMove(name, parent) {
     name = String(name || '').trim(); parent = String(parent || '').trim();
     var lc = function (x) { return String(x || '').trim().toLowerCase(); }, d = await getData(), camps = d.campaigns || [], clients = d.clients || [];
@@ -1065,7 +1103,7 @@
     labelAddRelease: labelAddRelease, labelAddStat: labelAddStat, labelAddPlaylist: labelAddPlaylist, labelDel: labelDel,
     labelCheckPlaylists: function () { return Promise.reject(new Error('Checking playlists runs in the Seer desktop app (Windows or Mac). Playlists you add here are kept and checked from there.')); },
     getSchema: getSchema, nextCode: nextCode, getRecord: getRecord, updateCell: updateCell, deleteRecord: deleteRecord, addRecord: addRecord,
-    addLog: addLog, meetingSave: meetingSave, meetingMove: meetingMove, connections: connections, reportsData: reportsData, reportAdd: reportAdd, reportEdit: reportEdit, getNotifs: getNotifs, reportFix: reportFix, reportFixes: reportFixes, reportDelete: reportDelete, reportMeeting: reportMeeting, reportMark: reportMark, kvGet: kvGet, kvSet: kvSet, setClientStatus: setClientStatus, setLink: setLink, getBacklog: getBacklog, saveBacklog: saveBacklog,
+    addLog: addLog, detailsData: detailsData, detailsSet: detailsSet, meetingSave: meetingSave, meetingMove: meetingMove, connections: connections, reportsData: reportsData, reportAdd: reportAdd, reportEdit: reportEdit, getNotifs: getNotifs, reportFix: reportFix, reportFixes: reportFixes, reportDelete: reportDelete, reportMeeting: reportMeeting, reportMark: reportMark, kvGet: kvGet, kvSet: kvSet, setClientStatus: setClientStatus, setLink: setLink, getBacklog: getBacklog, saveBacklog: saveBacklog,
     setBackdrop: function () { return Promise.resolve({ ok: true, skipped: true }); },
     getBackdrop: function () { return Promise.resolve({ mode: 'solid', theme: 'dark' }); },
     endSplash: function () { return Promise.resolve({ ok: true }); },

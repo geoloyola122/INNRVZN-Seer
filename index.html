@@ -2208,13 +2208,14 @@ var RTH=null;
 
 /* ---------- Entity page: clients, artists, projects, sub-projects and songs share one full-page view ---------- */
 var EP=null;
-function tagUnreg(n){n=String(n||'').replace(/_/g,' ').trim();if(!n||/^internal$/i.test(n))return false;try{return!(entResolve(n)||gTag(n,1)||repKindOf(n)||TLABELS.some(function(l){return eqN(l,n)}))}catch(e){return false}}
+function tagUnreg(n){n=String(n||'').replace(/_/g,' ').trim();if(!n||/^internal$/i.test(n))return false;try{if(typeof detLabels==='function'&&detLabels(n).length)return false;return!(entResolve(n)||gTag(n,1)||repKindOf(n)||TLABELS.some(function(l){return eqN(l,n)}))}catch(e){return false}}
 function unregHtml(n){return tagUnreg(n)?'<small class="unreg" title="Not registered yet. Its thread still works.">unregistered</small>':''}
 function entResolve(name,unreg){var n=String(name||'').replace(/_/g,' ').trim();if(!n)return null;
   var cs=(D&&D.campaigns)||[];for(var i=0;i<cs.length;i++)if(eqN(cs[i].name,n)||eqN(cs[i].code,n))return{k:cs[i].parent?'sub':'project',n:cs[i].name};
   if(cliOf(n))return{k:'client',n:cliOf(n).name};
   if(typeof LBL!=='undefined'&&LBL){var a=(LBL.artists||[]).filter(function(x){return eqN(x.name,n)||eqN(x.code,n)})[0];if(a)return{k:'artist',n:a.name,code:a.code};
     var so=(LBL.songs||[]).filter(function(x){return eqN(x.song,n)})[0];if(so)return{k:'song',n:so.song,row:so.row}}
+  var dr=typeof detRec==='function'&&detRec(n);if(dr&&detLabels(n).length)return{k:'item',n:dr.tag};
   return unreg?{k:'unreg',n:n}:null}
 function entOpen(name,keepSel,unreg){var r=entResolve(name,unreg);if(!r)return false;var wasOpen=!!EP;EP={k:r.k,n:r.n,code:r.code,row:r.row,sel:'',tab:(EP&&keepSel&&EP.tab)||'thread'};
   try{if(wasOpen)history.replaceState({ep:EP.n},'');else history.pushState({ep:EP.n},'')}catch(e){}
@@ -2235,7 +2236,7 @@ function entCrumbs(){var out=[],k=EP.k,c;
   if(k==='sub'){c=entCamp(EP.n);var pj=c&&entCamp(c.parent);if(pj&&pj.client)out.push(pj.client);if(c&&c.parent)out.push(c.parent)}
   if(k==='song'&&typeof LBL!=='undefined'&&LBL){var so=(LBL.songs||[]).filter(function(x){return x.row===EP.row})[0];if(so&&so.artist)out.push(so.artist)}
   return out}
-function entLabel(){return{client:'Client',project:'Project',sub:'Sub-item',artist:'Artist',song:'Song',unreg:'Unregistered tag'}[EP.k]}
+function entLabel(){var L=labelsEff(EP.n);return L.length?L.join(' · '):{client:'Client',project:'Project',sub:'Sub-item',artist:'Artist',song:'Song',unreg:'Unregistered tag',item:'Item'}[EP.k]}
 function entStatus(){if(EP.k==='client'){var c=cliRec(EP.n);if(!c)return'';var cur=cMod(c.status)||c.status||'';if(noSt(cur))cur='';return cur?'<span class="epst" data-epst="c">'+esc(cur)+' ▾</span>':'<span class="nost" data-epst="c">No status</span>'}
   if(EP.k==='project'||EP.k==='sub'){var p=entCamp(EP.n);if(!p)return'';var m=gMod(String(p.status||'')),cur=m&&m.f==='status'?m.v:(p.status||'');if(noSt(cur))cur='';
     return (cur?stDot(p.status)+'<span class="epst" data-epst="p">'+esc(cur)+' ▾</span>':'<span class="nost" data-epst="p">No status</span>')+(p.payment?'<span class="eppay">'+esc(p.payment)+'</span>':'')}return''}
@@ -2267,14 +2268,70 @@ function entKidsHtml(kids){var lab='Sub-items',
   return'<div class="epks">'+(live.length?'<div class="epkg">'+live.map(card).join('')+'</div>':'<div class="m">'+(kids.length?'Nothing live right now.':'No sub-items yet.')+'</div>')+(shut.length?'<details class="epdone"><summary>'+shut.length+' done, paused or lost</summary><div class="epkg">'+shut.map(card).join('')+'</div></details>':'')+'</div>'}
 function renderEnt(v){var ns=entNames(),kids=entKids(),cr=entCrumbs(),tab=EP.tab,files=entFiles(ns);RTH=ns;RTHOPEN=false;
   var nOpen=((D&&D.tasks)||[]).filter(function(t){return ns.some(function(n){return eqN(t.forName,n)})}).length;
-  var body=tab==='kids'?entKidsHtml(kids)+(EP.k==='project'?'<button class="b epaddsub" data-epaddsub>+ Sub-item</button>':''):tab==='tasks'?entTasks(ns):tab==='files'?(files.length?files.map(function(f){return'<div class="epfile" data-url="'+esc(f.u)+'"><i>📄</i><div><b>'+esc(f.n)+'</b><div class="m">'+esc(f.by||'')+' · '+esc(f.d||'')+'</div></div></div>'}).join(''):'<div class="m">No files yet. Attach one in a report with 📎 and it shows up here.</div>'):repThread(ns);
+  var body=tab==='details'?entDetailsHtml():tab==='kids'?entKidsHtml(kids)+(EP.k==='project'?'<button class="b epaddsub" data-epaddsub>+ Sub-item</button>':''):tab==='tasks'?entTasks(ns):tab==='files'?(files.length?files.map(function(f){return'<div class="epfile" data-url="'+esc(f.u)+'"><i>📄</i><div><b>'+esc(f.n)+'</b><div class="m">'+esc(f.by||'')+' · '+esc(f.d||'')+'</div></div></div>'}).join(''):'<div class="m">No files yet. Attach one in a report with 📎 and it shows up here.</div>'):repThread(ns);
   v.innerHTML='<div class="ep" data-k="'+EP.k+'"><div class="ephd"><button class="b epback" data-epback aria-label="Back">‹ Back</button>'+
     '<div class="epcr">'+cr.map(function(c){return'<a data-otag="'+esc(c)+'">'+esc(c)+'</a> › '}).join('')+'<span class="m">'+entLabel()+'</span></div>'+
-    (EP.k==='project'||EP.k==='sub'?'<button class="b mi epmv" data-epmove>Move</button>':'')+(EP.k==='unreg'?'':'<button class="b mi epdet" data-epdet>Details</button>')+'</div>'+
+    (EP.k==='project'||EP.k==='sub'?'<button class="b mi epmv" data-epmove>Move</button>':'')+'<button class="b mi epdet" data-epdet>Details</button></div>'+
     '<h1 class="epn">'+esc(EP.n)+'</h1><div class="epmeta">'+entStatus()+'<span class="m">'+entFacts(ns)+'</span>'+(kids.length?(function(){var live=kids.filter(function(k){var m=gMod(String(k.st||''));return!(m&&m.f==='status'&&/^(Done|Lost|Paused)$/.test(m.v))}).length;return'<button class="eplive" data-eptab="kids">'+live+' live of '+kids.length+' ›</button>'})():'')+'</div>'+
 
-    '<div class="eptabs">'+[['thread','Updates'],['tasks','Tasks'+(nOpen?' ('+nOpen+')':'')]].concat(kids.length||EP.k==='project'?[['kids','Sub-items ('+kids.length+')']]:[],[['files','Files'+(files.length?' ('+files.length+')':'')]]).map(function(t){return'<button class="'+(tab===t[0]?'on':'')+'" data-eptab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+
+    '<div class="eptabs">'+[['thread','Updates'],['tasks','Tasks'+(nOpen?' ('+nOpen+')':'')]].concat(kids.length||EP.k==='project'?[['kids','Sub-items ('+kids.length+')']]:[],[['files','Files'+(files.length?' ('+files.length+')':'')],['details','Details']]).map(function(t){return'<button class="'+(tab===t[0]?'on':'')+'" data-eptab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+
     '<div class="epbody">'+body+'</div></div>'}
+/* ===== Detail settings: labels plus a few fields, one row per tag in the DETAILS tab ===== */
+var DET={m:{},t:0,sig:'',custom:[]};
+var LGROUPS=[['Work',['Client','Campaign','Project','Sub-project','Event']],['Companies',['Brand','Partner','Prospect','Agency','Clipping Agency','Press','Vendor','PME']],['People',['Artist','Talent','Creator','Contact','Account Manager','Team']],['Music',['Song']]];
+var DWORK=['Client','Campaign','Project','Sub-project','Event'],DCOMP=['Brand','Partner','Prospect','Agency','Clipping Agency','Press','Vendor','PME'],DPEOPLE=['Artist','Talent','Creator'],DCONT=['Contact','Account Manager','Team'];
+var DFIELDS={status:['Status','text','st'],payment:['Payment','text','pay'],lead:['Lead','text','ppl'],am:['Account manager','text','ppl'],start:['Start','date'],end:['End','date'],next:['Next step','text'],priority:['Priority','text'],contact:['Main contact','text','items'],handles:['Handles','area'],role:['Role','text'],email:['Email','text'],phone:['Phone','text'],release:['Release date','date'],notes:['Notes','area'],links:['Links (one per line)','area']};
+function detKey(n){return repNorm(n)}
+function detRec(n){return DET.m[detKey(n)]||null}
+function detLabels(n){var r=detRec(n);return r&&r.labels?String(r.labels).split('|').map(function(x){return x.trim()}).filter(Boolean):[]}
+function labelsDerived(n){var r=entResolve(n);if(!r)return[];if(r.k==='client'){var c=cliRec(r.n);return[c&&c.sub==='Clipping Agency'?'Clipping Agency':c&&/^(Partner|Prospect|PME)$/.test(c.kind||'')?c.kind:'Client']}
+  return{project:['Project'],sub:['Sub-project'],artist:['Artist'],song:['Song']}[r.k]||[]}
+function labelsEff(n){var d=detLabels(n);return d.length?d:labelsDerived(n)}
+function detLoad(force){if(!force&&Date.now()-DET.t<15000)return Promise.resolve();DET.t=Date.now();
+  return Promise.all([run('detailsData'),run('kvGet').catch(function(){return{}})]).then(function(a){var m={};((a[0]&&a[0].rows)||[]).forEach(function(r){m[detKey(r.tag)]=r});
+    DET.custom=String((a[1]||{})['SEER.LABELS']||'').split('|').map(function(x){return x.trim()}).filter(Boolean);var sig=JSON.stringify(m);var ch=sig!==DET.sig;DET.sig=sig;DET.m=m;
+    if(ch&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){try{render()}catch(e){}}}).catch(function(){})}
+function detChain(n){var out=[],seen={},cur=n,r;while((r=detRec(cur))&&r.parent&&!seen[detKey(r.parent)]){seen[detKey(r.parent)]=1;out.unshift(r.parent);cur=r.parent}return out}
+function detVal(n,f){var r=detRec(n);if(r&&r[f]!=null&&r[f]!=='')return r[f];var c=entCamp(n);if(!c)return'';
+  var v={status:noSt(c.status)?'':c.status,payment:c.payment,lead:c.lead,am:c.am,start:c.start,end:c.end,next:c.next,notes:c.notes,parent:c.parent||c.client}[f];return v==null?'':String(v)}
+function detFieldList(L){var f=[],has=function(a){return L.some(function(x){return a.indexOf(x)>-1})};
+  if(has(DWORK))f.push('lead','am','start','end','payment','next');if(L.indexOf('Client')>-1)f.push('priority','contact');
+  if(has(DCOMP))f.push('priority','am','contact','payment');if(has(DPEOPLE))f.push('handles','contact');if(has(DCONT))f.push('role','email','phone');if(L.indexOf('Song')>-1)f.push('release');
+  var out=['status'];f.forEach(function(x){if(out.indexOf(x)<0)out.push(x)});out.push('notes','links');
+  if(EP&&EP.k==='client')out=out.filter(function(x){return x!=='status'&&x!=='payment'});return out}
+function detItemNames(){var o={};((D&&D.campaigns)||[]).forEach(function(c){o[c.name]=1});((D&&D.clients)||[]).forEach(function(c){o[c.name]=1});Object.keys(DET.m).forEach(function(k){o[DET.m[k].tag]=1});
+  if(typeof LBL!=='undefined'&&LBL){(LBL.artists||[]).forEach(function(a){o[a.name]=1});(LBL.songs||[]).forEach(function(a){o[a.song]=1})}delete o[EP&&EP.n];return Object.keys(o).sort()}
+function entDetailsHtml(){var n=EP.n,L=labelsEff(n),own=detLabels(n).length>0,names=detItemNames(),camps=(D&&D.campaigns)||[];
+  var stats={},pays={};camps.forEach(function(c){if(c.status&&!noSt(c.status))stats[c.status]=1;if(c.payment)pays[c.payment]=1});
+  var dl={st:Object.keys(stats),pay:Object.keys(pays),ppl:(D&&D.people)||[],items:names};
+  var field=function(f){var d=DFIELDS[f],v=detVal(n,f),id='dl_'+f;return'<label class="dfl'+(d[1]==='area'?' wide':'')+'"><span>'+esc(d[0])+'</span>'+(d[1]==='area'?'<textarea data-detf="'+f+'" rows="3">'+esc(v)+'</textarea>':'<input data-detf="'+f+'" type="'+(d[1]==='date'?'date':'text')+'" value="'+esc(v)+'"'+(d[2]?' list="'+id+'"':'')+' autocomplete="off">'+(d[2]?'<datalist id="'+id+'">'+(dl[d[2]]||[]).map(function(x){return'<option value="'+esc(x)+'">'}).join('')+'</datalist>':''))+'</label>'};
+  var groups=LGROUPS.concat(DET.custom.length?[['Yours',DET.custom]]:[]);
+  return'<div class="dtl">'+(own||L.length?'':'<div class="dtnote">No detail settings yet. Pick a label to register this tag.</div>')+
+    '<div class="dtsec"><div class="dth">Labels</div>'+groups.map(function(g){return'<div class="dtg"><span class="m">'+esc(g[0])+'</span>'+g[1].map(function(l){return'<button type="button" class="dlab'+(L.indexOf(l)>-1?' on':'')+(L.indexOf(l)>-1&&!own?' inh':'')+'" data-detlab="'+esc(l)+'">'+esc(l)+'</button>'}).join('')+'</div>'}).join('')+'<button type="button" class="dlab add" data-detnewlab>\uFF0B New label</button></div>'+
+    '<div class="dtsec"><div class="dth">Where it sits</div><label class="dfl"><span>Parent</span><input data-detf="parent" type="text" value="'+esc(detVal(n,'parent'))+'" list="dl_parent" placeholder="Top level" autocomplete="off"><datalist id="dl_parent">'+names.map(function(x){return'<option value="'+esc(x)+'">'}).join('')+'</datalist></label></div>'+
+    '<div class="dtsec"><div class="dth">Details</div><div class="dtgrid">'+detFieldList(L).map(field).join('')+'</div></div>'+
+    (EP.k==='client'||EP.k==='project'||EP.k==='sub'||EP.k==='artist'||EP.k==='song'?'<button type="button" class="b mi" data-detfull>Open full record \u203a</button>':'')+'</div>'}
+function detSave(f,val,quiet){var n=EP.n,old=detVal(n,f);val=String(val==null?'':val).trim();if(val===String(old||'').trim())return Promise.resolve();
+  if(f==='parent'&&val){if(eqN(val,n))return toast('An item cannot go under itself.');if(detChain(val).some(function(x){return eqN(x,n)}))return toast('That would put it under its own child.')}
+  var c=entCamp(n),p;
+  if(c&&(f==='status'||f==='payment'))p=run('projectSet',c.name,f,val).then(function(){return load()});
+  else if(c&&f==='parent'&&!val)p=run('itemMove',c.name,'').then(function(){return load()});
+  else if(c&&f==='parent'&&(cliRec(val)||(entCamp(val)&&!entCamp(val).parent&&!subsOf(c.name).length)))p=run('itemMove',c.name,val).then(function(){return load()});
+  else p=run('detailsSet',n,f,val).then(function(){var k=detKey(n),r=DET.m[k]||(DET.m[k]={tag:n});r[f]=val;DET.sig=''});
+  return p.then(function(){if(!quiet)toastUndo('Saved',function(){detSave(f,old,true)});render()},function(e){toast((e&&e.message)||'Could not save')})}
+function detLabSave(list){var n=EP.n;return run('detailsSet',n,'labels',list.join('|')).then(function(){var k=detKey(n),r=DET.m[k]||(DET.m[k]={tag:n});r.labels=list.join('|');DET.sig='';var old=null;toast('Saved');render()},function(e){toast((e&&e.message)||'Could not save')})}
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset||t.dataset.detf===undefined||!EP)return;detSave(t.dataset.detf,t.value)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-detlab],[data-detnewlab],[data-detfull]');if(!b||!EP)return;e.preventDefault();e.stopPropagation();
+  if(b.dataset.detfull!==undefined)return entDetails();
+  var cur=labelsEff(EP.n).slice();
+  if(b.dataset.detnewlab!==undefined)return askText('Name the label (for example Venue or Photographer).','',{title:'New label',yes:'Add'}).then(function(v){if(!v)return;v=v.replace(/[|]/g,' ').slice(0,30);
+    if(LGROUPS.some(function(g){return g[1].some(function(x){return eqN(x,v)})})||DET.custom.some(function(x){return eqN(x,v)})){if(cur.indexOf(v)<0)cur.push(v);return detLabSave(cur)}
+    DET.custom.push(v);run('kvSet','SEER.LABELS',DET.custom.join('|')).catch(function(){});cur.push(v);return detLabSave(cur)});
+  var l=b.dataset.detlab,i=cur.indexOf(l);if(i>-1)cur.splice(i,1);else cur.push(l);detLabSave(cur)},true);
+var _entKids=entKids;entKids=function(){var k=_entKids();if(!EP)return k;Object.keys(DET.m).forEach(function(key){var r=DET.m[key];if(r.parent&&eqN(r.parent,EP.n)&&!k.some(function(x){return eqN(x.n,r.tag)}))k.push({n:r.tag,st:r.status})});return k};
+var _entCrumbs=entCrumbs;entCrumbs=function(){var out=_entCrumbs(),ch=detChain(EP.n);if(!ch.length)return out;return ch.concat(out.filter(function(x){return!ch.some(function(y){return eqN(x,y)})}))};
+var _load0=load;load=function(){var r=_load0.apply(this,arguments);try{detLoad()}catch(e){}return r};
+function entOpenHook(){}
 function entDetails(){var i;if(EP.k==='project'||EP.k==='sub'){i=((D&&D.campaigns)||[]).findIndex(function(c){return eqN(c.name,EP.n)});if(i>-1)return campDr(i)}
   if(EP.k==='client'){i=((D&&D.clients)||[]).findIndex(function(c){return eqN(c.name,EP.n)});if(i>-1)return cliDr(i)}
   if(EP.k==='artist'&&EP.code)return lArtDr(EP.code);if(EP.k==='song'&&EP.row)return lSongDr(EP.row);toast('No details for this one')}
@@ -2303,7 +2360,7 @@ function entStatusSet(kind,val){var mn=document.getElementById('epmenu');if(mn)m
 document.addEventListener('click',function(e){if(!e.target.closest)return;var x;
   if(EP&&e.target.closest('[data-mtab],nav [data-v],[data-ws]')){EP=null;RTH=null;try{if(history.state&&history.state.ep)history.replaceState(null,'')}catch(_){}}
   if(e.target.closest('[data-epback]'))return entClose();
-  if(e.target.closest('[data-epdet]'))return entDetails();
+  if(e.target.closest('[data-epdet]')){EP.tab='details';return render()}
   if((x=e.target.closest('[data-eptab]'))){EP.tab=x.dataset.eptab;return render()}
   if((x=e.target.closest('[data-epsel]'))){EP.sel=x.dataset.epsel;return render()}
   if(e.target.closest('[data-epallk]')){EP.allKids=!EP.allKids;return render()}
@@ -3175,6 +3232,7 @@ function showLogin(msg){bootDone();if(document.getElementById('splash')){try{hid
 var PROFP=null;function profFetch(){if(!PROFP)PROFP=run('profiles').then(function(ps){try{localStorage.setItem('seer.profiles',JSON.stringify(ps||[]))}catch(e){}return ps},function(e){PROFP=null;throw e});return PROFP}
 function startApp(){var o=document.getElementById('login');if(o)o.style.display='none';
   /* every launch lands on the person's own Dashboard (the Dashboard follows the signed-in user); other workspaces via the menu */
+  try{detLoad(true)}catch(e){}
   return enterWS('dash')}
 document.addEventListener('click',function(e){
   if(e.target.closest('[data-pick]')){var b=e.target.closest('[data-pick]');document.querySelectorAll('[data-pick]').forEach(function(x){x.disabled=true});b.classList.add('on');
@@ -4423,6 +4481,16 @@ body.mob .rcfile .rcfx{width:32px;height:32px}body.mob .rcfile{min-height:36px}b
 .rcwrap.rcdrop .rcard{outline:2px dashed var(--acc);outline-offset:-4px}
 .rpf{margin:2px 0 8px}.rpf .rcfile{padding-right:12px}
 .unreg{font-size:10px;font-style:italic;letter-spacing:.02em;color:var(--mute);margin-left:6px;font-weight:500;white-space:nowrap}
+
+/* ---- detail settings ---- */
+.dtl{display:flex;flex-direction:column;gap:20px;padding:4px 0 40px}.dtnote{padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:13.5px}
+.dth{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.dtg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}.dtg>.m{width:92px;font-size:12px}
+.dlab{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--text);font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.dlab.on{background:color-mix(in srgb,var(--acc) 22%,transparent);border-color:color-mix(in srgb,var(--acc) 60%,var(--line));font-weight:600}.dlab.inh{border-style:dashed}.dlab.add{border-style:dashed;color:var(--mute)}
+.dtgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dfl{display:flex;flex-direction:column;gap:5px;min-width:0}.dfl.wide{grid-column:1/-1}
+.dfl>span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.dfl input,.dfl textarea{width:100%;box-sizing:border-box}
+body.mob .dtgrid{grid-template-columns:1fr}body.mob .dtg>.m{width:100%}body.mob .dlab{min-height:40px}
 </style><script>/* phone layout v2 js */
 (function(){
 function mob(){return document.body.classList.contains('mob')}
