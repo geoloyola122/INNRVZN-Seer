@@ -3683,7 +3683,12 @@ var _smVT=0;function smVSet(n,v){var b=smVBlob()||{};['pins','hide','boards'].fo
 function smBoards(){var b=smVGet('boards',[]);return Array.isArray(b)?b:[]}
 function smHid(){var h=smVGet('hide',{});if(!h||typeof h!=='object'||Array.isArray(h))h={};h.tags=h.tags||[];h.reps=h.reps||[];return h}
 function smHidSave(h){smVSet('hide',h);}
-function smRowHtml(r,hid,last){return'<div class="smrw'+(hid?' hid':'')+(last?' lastv':'')+'">'+repRow(r)+'<button type="button" class="smrh" data-smhr="'+r.row+'">'+(hid?'Unhide':'Hide')+'</button></div>'}
+function smSplit(r,name,own){var txt=String(r.text||'');if(!/\n\s*\n/.test(txt))return r;
+  var cc=[],body=txt.split('\n').filter(function(l){if(/^\s*[\u2022\-\u00B7]?\s*cc\s*:/i.test(l)){cc.push(l);return false}return true}).join('\n'),bl=body.split(/\n\s*\n/).filter(function(x){return x.trim()});if(bl.length<2)return r;
+  var set;if(own){set={};set[repNorm(smCanon(name))]=1;var c0=smCI()[repNorm(name)];if(c0&&c0.code)set[repNorm(c0.code)]=1}else set=smDescSet(name);
+  var prev=null,keep=[],any=false;bl.forEach(function(b){var ts=(b.match(/#[^\s#@!]+/g)||[]).map(function(x){return repNorm(x.slice(1))});if(!ts.length&&prev)ts=prev;if(ts.length)prev=ts;var hit=!ts.length||ts.some(function(t){return set[t]});if(hit){keep.push(b);if(ts.length)any=true}});
+  if(!any||keep.length===bl.length)return r;var o=Object.assign({},r);o.text=keep.join('\n\n')+(cc.length?'\n'+cc.join('\n'):'');o._hk=undefined;o._h=undefined;return o}
+function smRowHtml(r,hid,last,nm,own){var rr=(nm&&RPT.edit!==r.row)?smSplit(r,nm,own):r;return'<div class="smrw'+(hid?' hid':'')+(last?' lastv':'')+'">'+repRow(rr)+'<button type="button" class="smrh" data-smhr="'+r.row+'">'+(hid?'Unhide':'Hide')+'</button></div>'}
 function smPins(){var b=smVGet('pins',[]);return Array.isArray(b)?b:[]}
 
 function smCardHtml(k,o,c){var HD=c.HD,ix=SM._ix=(SM._ix||0)+1,pin=c.pins.indexOf(k)>=0,hid=HD.tags.indexOf(k)>=0,lim=c.lim||SMSHOW,kids=c.side?[]:smKids(o.n),par=(c.mini||c.side)?null:smParent(o.n,c.org),
@@ -3692,7 +3697,7 @@ function smCardHtml(k,o,c){var HD=c.HD,ix=SM._ix=(SM._ix||0)+1,pin=c.pins.indexO
     +(par?'<a class="smpar" data-smbd="'+esc(par)+'" title="Open the #'+esc(par)+' board">#'+esc(par)+' \u203A</a>':'')+'<a class="smgn" data-otag="'+esc(o.n)+'">'+(c.side?'Reports on '+hashHtml(o.n):hashHtml(o.n))+'</a>'+(c.side?'':unregHtml(o.n))+'<span class="m">'+o.rs.length+' card'+(o.rs.length===1?'':'s')+'</span></div>';
   return'<section class="smg'+(c.mini?' smmini':'')+(c.mini&&kids.length?' smsub':'')+(c.side?' smside':'')+(hid?' hid':'')+(o.rs.length>lim&&!SM.all[k]?' fd':'')+(pin?' pinned':'')+'" data-smkey="'+esc(k)+'" data-smname="'+esc(o.n)+'">'+head
     +((!pin&&!c.mini&&!c.side)?smInChips(o.n):'')+(o.rs.length?'':'<div class="m smempty">'+(c.mini?'No reports in this period.':'No reports yet. Post the first one below.')+'</div>')
-    +vis.map(function(r,i){return smRowHtml(r,HD.reps.indexOf(r.row)>=0,i===vis.length-1)}).join('')
+    +vis.map(function(r,i){return smRowHtml(r,HD.reps.indexOf(r.row)>=0,i===vis.length-1,o.n,c.side)}).join('')
     +(o.rs.length>lim?'<button type="button" class="small" data-small="'+esc(k)+'">'+(SM.all[k]?'Show less \u25B4':'Show '+(o.rs.length-lim)+' more \u25BE')+'</button>':'')
     +strip+(kids.length?'<button type="button" class="b smob" data-smbd="'+esc(o.n)+'">Open board \u203A <span class="m">'+kids.length+' sub-item'+(kids.length===1?'':'s')+'</span></button>':'')
     +'<div class="sm-cmp"><textarea id="smT'+ix+'" data-smta data-top="'+esc(o.n)+'" placeholder="Next steps for '+esc(o.n)+' (\u2610 for a task, @ to mention)"></textarea><div class="sm-row"><button class="b" data-rattach="smT'+ix+'" title="Attach a file">\uD83D\uDCCE</button><button class="b p" data-smpost="'+esc(o.n)+'">Post</button></div></div></section>'}
