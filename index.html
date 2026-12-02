@@ -2823,7 +2823,7 @@ document.getElementById('rf').onclick=function(){if(WS==='music')lblLoad();if(WS
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-cxnew]');if(!b)return;e.preventDefault();var d=b.dataset.cxnew,p=document.getElementById('calpop');if(p)p.remove();cxPanel({date:d})});
 function navClick(e){var nb=e.target.closest('[data-new]');if(nb){newRecord(nb.dataset.new,nb.dataset.t,nb.dataset.date?{D:nb.dataset.date}:(nb.dataset.for?{D:nb.dataset.for}:(nb.dataset.new==='TASKS'?{}:null)));return true}
   var og=e.target.closest('[data-orph]');if(og){orphDr();return true}
-  var tk=e.target.closest('[data-task]');if(tk&&/^\d+$/.test(tk.dataset.task)&&!tk.classList.contains('mtask')){taskDr(+tk.dataset.task);return true}
+  var tk=e.target.closest('[data-task]');if(tk&&/^\d+$/.test(tk.dataset.task)&&!tk.classList.contains('mtask')){if(!tkOpenReport(+tk.dataset.task))taskDr(+tk.dataset.task);return true}
   var mt=e.target.closest('[data-meet]');if(mt&&!e.target.closest('#dr')){meetDr(+mt.dataset.meet);return true}
   var am=e.target.closest('[data-am]');if(am){amDr(+am.dataset.am);return true}
   var el=e.target.closest('[data-cli],[data-camp],[data-who],.card');if(!el||e.target.type==='checkbox'||e.target.dataset.s)return false;
@@ -3615,7 +3615,7 @@ function smBuild(){var R=smRange(),cards={},reps=smReplies(),today=isoToday();va
 function smUpHtml(u){var d=new Date(u.date+'T00:00:00'),day=isNaN(d)?u.date:d.toLocaleDateString(undefined,{weekday:'short'});
   var who=String(u.by||'').split(' ')[0];var t=esc(u.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">link</a>');return'<div class="sm-up"><b>'+esc(day)+' · '+esc(who)+'</b>'+t+'</div>'}
 function smTkHtml(t){var today=isoToday(),od=t.due&&t.due<today,dd=t.due?new Date(t.due+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
-  return'<label class="sm-tk'+(od?' od':'')+'"><input type="checkbox" '+(t.mrow!=null?'data-smmdone="'+t.mrow+'" data-smmtask="'+esc(t.task)+'"':'data-smdone="'+t.row+'"')+' title="Mark done"><span>'+esc(t.task)+' <span class="w">· '+(t.st&&!/not started/i.test(t.st)?esc(t.st)+' · ':'')+esc(String(t.owner||'').split(',')[0])+(dd?' · '+(od?'overdue '+dd:dd):'')+'</span>'+(t.row!=null&&t.mrow==null?tRepLink(((D&&D.tasks)||[]).filter(function(x){return x.row===t.row})[0]||{}):'')+'</span></label>'}
+  return'<label class="sm-tk'+(od?' od':'')+'"'+(t.row!=null&&t.mrow==null?' data-trow="'+t.row+'"':'')+'><input type="checkbox" '+(t.mrow!=null?'data-smmdone="'+t.mrow+'" data-smmtask="'+esc(t.task)+'"':'data-smdone="'+t.row+'"')+' title="Mark done"><span>'+esc(t.task)+' <span class="w">· '+(t.st&&!/not started/i.test(t.st)?esc(t.st)+' · ':'')+esc(String(t.owner||'').split(',')[0])+(dd?' · '+(od?'overdue '+dd:dd):'')+'</span>'+(t.row!=null&&t.mrow==null?tRepLink(((D&&D.tasks)||[]).filter(function(x){return x.row===t.row})[0]||{}):'')+'</span></label>'}
 function smBlock(b,key,lim){var ups=b.ups.slice().reverse(),olds=b.old.slice().reverse(),h='',all=SM.more[key];
   if(ups.length){h+='<div class="sm-lab">Updates · '+ups.length+'</div>'+(all?ups:ups.slice(0,lim)).map(smUpHtml).join('')}
   else if(olds.length&&lim){h+='<div class="sm-lab">Earlier, no reply yet</div>'+(all?olds:olds.slice(0,2)).map(smUpHtml).join('')}
@@ -3903,6 +3903,28 @@ function taskRep(t){var n=String(t&&t.notes||''),m,L=(typeof REP!=='undefined'&&
     if(c.length>1){var k=String(t.task||'').toLowerCase().slice(0,24),h=c.filter(function(r){return String(r.text).toLowerCase().indexOf(k)>-1})[0];if(h)return h}return c[0]||null}return null}
 function tRepLink(t){if(!/\[R:|From report/.test(String(t&&t.notes||'')))return'';var r=taskRep(t);
   return' · <a class="rlink" data-trep="'+(r?r.row:'')+'" data-trn="'+esc(String(t.notes||'').slice(0,400))+'" data-trt="'+esc(t.task||'')+'" title="Open the report this task came from">Report ↗</a>'}
+/* Task -> report (click) and task menu (right-click or long-press): Open report, Edit, Delete */
+function tkOf(row){return((D&&D.tasks)||[]).filter(function(x){return x.row===+row})[0]||null}
+function tkOpenReport(row){var t=tkOf(row);if(!t||!/\[R:|From report/.test(String(t.notes||'')))return false;
+  var go=function(){var r=taskRep(t);if(!r)return false;openDr('<div class="m" style="color:var(--mute);font-size:12px">Report this task came from</div><div class="trepw">'+repRow(r)+'</div><div class="bar" style="margin-top:12px"><button class="b" data-tkedit="'+t.row+'">Edit task</button></div>');return true};
+  if(typeof REP==='undefined'||REP===null){toast('Loading reports\u2026');Promise.resolve(repLoad()).then(function(){if(!go())taskDr(+row)});return true}
+  return go()}
+function tkMenuClose(){var m=document.getElementById('tkmenu');if(m)m.remove()}
+function tkMenu(x,y,t){tkMenuClose();var hasR=/\[R:|From report/.test(String(t.notes||'')),m=document.createElement('div');m.id='tkmenu';m.className='tkmenu';
+  m.innerHTML='<div class="tkmt">'+esc(String(t.task||'').slice(0,60))+'</div>'+(hasR?'<button type="button" data-tkm="report">Open report</button>':'')+'<button type="button" data-tkm="edit">Edit</button><button type="button" class="red" data-tkm="del">Delete</button>';
+  m.dataset.row=t.row;document.body.appendChild(m);var w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px'}
+function tkRowOf(el){var r=el.closest&&el.closest('.t,.tc,.sm-tk');if(!r||r.classList.contains('mtask'))return 0;var k=r.dataset.trow||((r.querySelector('[data-task]')||{}).dataset||{}).task;return /^\d+$/.test(String(k||''))?+k:0}
+document.addEventListener('contextmenu',function(e){var row=tkRowOf(e.target);if(!row)return;var t=tkOf(row);if(!t)return;e.preventDefault();tkMenu(e.clientX,e.clientY,t)},true);
+(function(){var T=0;document.addEventListener('touchstart',function(e){clearTimeout(T);var row=tkRowOf(e.target);if(!row||e.touches.length!==1)return;var tt=e.touches[0],t=tkOf(row);if(!t)return;T=setTimeout(function(){tkMenu(tt.clientX,tt.clientY,t)},550)},{passive:true});['touchend','touchmove','touchcancel'].forEach(function(n){document.addEventListener(n,function(){clearTimeout(T)},{passive:true})})})();
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tkm]');if(b){var m=document.getElementById('tkmenu'),row=m?+m.dataset.row:0,t=tkOf(row),k=b.dataset.tkm;tkMenuClose();if(!t)return;
+    if(k==='report'){if(!tkOpenReport(row))toast('Could not find that report')}
+    else if(k==='edit')taskDr(row);
+    else if(k==='del'){askDlg({title:'Delete task',msg:'Delete "'+String(t.task||'').slice(0,90)+'"? It is logged to TASK HISTORY.',yes:'Delete'}).then(function(v){if(!v)return;var keep=D.tasks.slice();D.tasks=D.tasks.filter(function(x){return x.row!==row});try{render()}catch(_){}toast('Deleted '+t.task);
+        run('deleteRecord','TASKS',row,t.task).then(function(){return load()}).catch(function(er){D.tasks=keep;try{render()}catch(_){}toast((er&&er.message)||'Could not delete')})})}return}
+  var te=e.target.closest&&e.target.closest('[data-tkedit]');if(te){taskDr(+te.dataset.tkedit);return}
+  if(!e.target.closest('#tkmenu'))tkMenuClose();
+  var sk=e.target.closest&&e.target.closest('.sm-tk[data-trow]');if(sk&&e.target.type!=='checkbox'&&!e.target.closest('a')){var rw=+sk.dataset.trow;e.preventDefault();if(!tkOpenReport(rw))taskDr(rw)}},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')tkMenuClose()});window.addEventListener('scroll',tkMenuClose,true);
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-trep]');if(!a)return;e.preventDefault();e.stopPropagation();
   var show=function(){var r=(a.dataset.trep&&repFind(+a.dataset.trep))||taskRep({notes:a.dataset.trn,task:a.dataset.trt});if(!r)return toast('Could not find that report');
     openDr('<div class="m" style="color:var(--mute);font-size:12px">Report this task came from</div><div class="trepw">'+repRow(r)+'</div>')};
@@ -4661,6 +4683,7 @@ body.mob .dtgrid{grid-template-columns:1fr}body.mob .dtg>.m{width:100%}body.mob 
 .smghost{position:fixed;z-index:99999;pointer-events:none;max-height:240px;overflow:hidden;opacity:.94;transform:rotate(2deg);box-shadow:0 18px 40px rgba(0,0,0,.45);border-color:var(--acc)!important;background:var(--panel)!important}
 body.smdragging{cursor:grabbing}body.smdragging .smg:not(.smdrag){transition:outline-color .12s}
 .rrow.smopt{opacity:.72}.rrow.smopt .ract,.rrow.smopt .rft{visibility:hidden}.smsend{color:var(--acc);animation:smpulse 1.1s ease-in-out infinite}@keyframes smpulse{50%{opacity:.35}}
+.tkmenu{position:fixed;z-index:9600;min-width:170px;padding:6px;border-radius:14px;border:1px solid var(--line);background:#16131f;box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}html[data-theme=light] .tkmenu,.light .tkmenu{background:#fff}.tkmenu .tkmt{padding:6px 10px 4px;font-size:11.5px;opacity:.6;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkmenu button{text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:9px;cursor:pointer}.tkmenu button:hover{background:var(--chip)}.tkmenu button.red{color:var(--red,#ff6b6b)}.tn[data-task],.tcn[data-task],.sm-tk[data-trow]{cursor:pointer}
 </style><script>/* phone layout v2 js */
 (function(){
 function mob(){return document.body.classList.contains('mob')}
