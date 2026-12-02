@@ -4272,7 +4272,8 @@ html body.mob #rptPane .rcard{display:block!important;grid-template-columns:none
 body.mob .rcard .rcl{display:block;margin:0 0 4px;width:auto!important}
 body.mob .rcard .rcf{width:100%!important}
 body.mob .rcard textarea{width:100%;min-height:44px;resize:none;overflow:hidden}
-body.mob .rcadd,body.mob .rcnew:not(.rcplus),body.mob #rptPane .bar .mobonly{display:none!important}
+body.mob .rcnew:not(.rcplus),body.mob #rptPane .bar .mobonly{display:none!important}
+body.mob .rcadd{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:12px}body.mob .rcadd .chip{min-height:40px;padding:0 14px!important;font-size:14px!important}
 body.mob #rptPane .rcplusw{display:flex!important;margin:2px 0 6px}body.mob #rptPane .rcplus{display:flex!important;width:52px;height:52px}
 body.mob #rptPane .bar{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
 body.mob #rptPane .bar>*{min-height:44px}
@@ -4425,7 +4426,7 @@ body.mob .rcfile .rcfx{width:32px;height:32px}body.mob .rcfile{min-height:36px}b
 </style><script>/* phone layout v2 js */
 (function(){
 function mob(){return document.body.classList.contains('mob')}
-function addTargets(){var out=[];document.querySelectorAll('#rptPane .rcadd button,#rptPane .rcadd,#rptPane button.rcnew:not(.rcplus),#rptPane .bar .mobonly').forEach(function(b){if(b.tagName!=='BUTTON')return;var t=(b.innerText||b.textContent||'').trim().replace(/^[+＋]\s*/,'');if(t&&!out.some(function(o){return o.t===t}))out.push({t:t,b:b})});return out}
+function addTargets(){var out=[];document.querySelectorAll('#rptPane button.rcnew:not(.rcplus),#rptPane .bar .mobonly').forEach(function(b){if(b.tagName!=='BUTTON')return;var t=(b.innerText||b.textContent||'').trim().replace(/^[+＋]\s*/,'');if(t&&!out.some(function(o){return o.t===t}))out.push({t:t,b:b})});return out}
 function closeSheet(){var o=document.querySelector('.mobsheet');if(o)o.remove()}
 function openSheet(){closeSheet();var d=document.createElement('div');d.className='mobsheet';d.innerHTML='<b>Add to report</b>';
  addTargets().forEach(function(x){var b=document.createElement('button');b.className='b';b.textContent='＋ '+x.t;b.onclick=function(){closeSheet();x.b.click()};d.appendChild(b)});
