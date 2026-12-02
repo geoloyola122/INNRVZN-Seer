@@ -2208,6 +2208,7 @@ var RTH=null;
 
 /* ---------- Entity page: clients, artists, projects, sub-projects and songs share one full-page view ---------- */
 var EP=null;
+function hashHtml(n){return'<span class="hh">#</span>'+esc(n)}
 function tagUnreg(n){n=String(n||'').replace(/_/g,' ').trim();if(!n||/^internal$/i.test(n))return false;try{if(typeof detLabels==='function'&&detLabels(n).length)return false;return!(entResolve(n)||gTag(n,1)||repKindOf(n)||TLABELS.some(function(l){return eqN(l,n)}))}catch(e){return false}}
 function unregHtml(n){return tagUnreg(n)?'<small class="unreg" title="Not registered yet. Its thread still works.">unregistered</small>':''}
 function entResolve(name,unreg){var n=String(name||'').replace(/_/g,' ').trim();if(!n)return null;
@@ -2270,21 +2271,21 @@ function renderEnt(v){var ns=entNames(),kids=entKids(),cr=entCrumbs(),tab=EP.tab
   var nOpen=((D&&D.tasks)||[]).filter(function(t){return ns.some(function(n){return eqN(t.forName,n)})}).length;
   var body=tab==='details'?entDetailsHtml():tab==='kids'?entKidsHtml(kids)+(EP.k==='project'?'<button class="b epaddsub" data-epaddsub>+ Sub-item</button>':''):tab==='tasks'?entTasks(ns):tab==='files'?(files.length?files.map(function(f){return'<div class="epfile" data-url="'+esc(f.u)+'"><i>📄</i><div><b>'+esc(f.n)+'</b><div class="m">'+esc(f.by||'')+' · '+esc(f.d||'')+'</div></div></div>'}).join(''):'<div class="m">No files yet. Attach one in a report with 📎 and it shows up here.</div>'):repThread(ns);
   v.innerHTML='<div class="ep" data-k="'+EP.k+'"><div class="ephd"><button class="b epback" data-epback aria-label="Back">‹ Back</button>'+
-    '<div class="epcr">'+cr.map(function(c){return'<a data-otag="'+esc(c)+'">'+esc(c)+'</a> › '}).join('')+'<span class="m">'+entLabel()+'</span></div>'+
+    '<div class="epcr">'+cr.map(function(c){return'<a data-otag="'+esc(c)+'">'+hashHtml(c)+'</a> › '}).join('')+'<span class="m">'+entLabel()+'</span></div>'+
     (EP.k==='project'||EP.k==='sub'?'<button class="b mi epmv" data-epmove>Move</button>':'')+'<button class="b mi epdet" data-epdet>Details</button></div>'+
-    '<h1 class="epn">'+esc(EP.n)+'</h1><div class="epmeta">'+entStatus()+'<span class="m">'+entFacts(ns)+'</span>'+(kids.length?(function(){var live=kids.filter(function(k){var m=gMod(String(k.st||''));return!(m&&m.f==='status'&&/^(Done|Lost|Paused)$/.test(m.v))}).length;return'<button class="eplive" data-eptab="kids">'+live+' live of '+kids.length+' ›</button>'})():'')+'</div>'+
+    '<h1 class="epn">'+hashHtml(EP.n)+'</h1><div class="epmeta">'+entStatus()+'<span class="m">'+entFacts(ns)+'</span>'+(kids.length?(function(){var live=kids.filter(function(k){var m=gMod(String(k.st||''));return!(m&&m.f==='status'&&/^(Done|Lost|Paused)$/.test(m.v))}).length;return'<button class="eplive" data-eptab="kids">'+live+' live of '+kids.length+' ›</button>'})():'')+'</div>'+
 
     '<div class="eptabs">'+[['thread','Updates'],['tasks','Tasks'+(nOpen?' ('+nOpen+')':'')]].concat(kids.length||EP.k==='project'?[['kids','Sub-items ('+kids.length+')']]:[],[['files','Files'+(files.length?' ('+files.length+')':'')],['details','Details']]).map(function(t){return'<button class="'+(tab===t[0]?'on':'')+'" data-eptab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+
     '<div class="epbody">'+body+'</div></div>'}
 /* ===== Detail settings: labels plus a few fields, one row per tag in the DETAILS tab ===== */
 var DET={m:{},t:0,sig:'',custom:[]};
-var LGROUPS=[['Work',['Client','Campaign','Project','Sub-project','Event']],['Companies',['Brand','Partner','Prospect','Agency','Clipping Agency','Press','Vendor','PME']],['People',['Artist','Talent','Creator','Contact','Account Manager','Team']],['Music',['Song']]];
-var DWORK=['Client','Campaign','Project','Sub-project','Event'],DCOMP=['Brand','Partner','Prospect','Agency','Clipping Agency','Press','Vendor','PME'],DPEOPLE=['Artist','Talent','Creator'],DCONT=['Contact','Account Manager','Team'];
+var LGROUPS=[['Work',['Client','Campaign','Project','Sub-project','Event']],['Company type',['Brand','Agency','Clipping Agency','Press','Vendor','PME']],['People',['Artist','Talent','Creator','Contact','Account Manager','Team']],['Music',['Song']]];
+var DWORK=['Client','Campaign','Project','Sub-project','Event'],DCOMP=['Brand','Agency','Clipping Agency','Press','Vendor','PME'],DPEOPLE=['Artist','Talent','Creator'],DCONT=['Contact','Account Manager','Team'];
 var DFIELDS={status:['Status','text','st'],payment:['Payment','text','pay'],lead:['Lead','text','ppl'],am:['Account manager','text','ppl'],start:['Start','date'],end:['End','date'],next:['Next step','text'],priority:['Priority','text'],contact:['Main contact','text','items'],handles:['Handles','area'],role:['Role','text'],email:['Email','text'],phone:['Phone','text'],release:['Release date','date'],notes:['Notes','area'],links:['Links (one per line)','area']};
 function detKey(n){return repNorm(n)}
 function detRec(n){return DET.m[detKey(n)]||null}
 function detLabels(n){var r=detRec(n);return r&&r.labels?String(r.labels).split('|').map(function(x){return x.trim()}).filter(Boolean):[]}
-function labelsDerived(n){var r=entResolve(n);if(!r)return[];if(r.k==='client'){var c=cliRec(r.n);return[c&&c.sub==='Clipping Agency'?'Clipping Agency':c&&/^(Partner|Prospect|PME)$/.test(c.kind||'')?c.kind:'Client']}
+function labelsDerived(n){var r=entResolve(n);if(!r)return[];if(r.k==='client'){var c=cliRec(r.n);return c&&c.sub==='Clipping Agency'?['Clipping Agency']:c&&c.kind==='PME'?['PME']:c&&/^(Partner|Prospect)$/.test(c.kind||'')?[]:['Client']}
   return{project:['Project'],sub:['Sub-project'],artist:['Artist'],song:['Song']}[r.k]||[]}
 function labelsEff(n){var d=detLabels(n);return d.length?d:labelsDerived(n)}
 function detLoad(force){if(!force&&Date.now()-DET.t<15000)return Promise.resolve();DET.t=Date.now();
@@ -2303,11 +2304,11 @@ function detItemNames(){var o={};((D&&D.campaigns)||[]).forEach(function(c){o[c.
   if(typeof LBL!=='undefined'&&LBL){(LBL.artists||[]).forEach(function(a){o[a.name]=1});(LBL.songs||[]).forEach(function(a){o[a.song]=1})}delete o[EP&&EP.n];return Object.keys(o).sort()}
 function entDetailsHtml(){var n=EP.n,L=labelsEff(n),own=detLabels(n).length>0,names=detItemNames(),camps=(D&&D.campaigns)||[];
   var stats={},pays={};camps.forEach(function(c){if(c.status&&!noSt(c.status))stats[c.status]=1;if(c.payment)pays[c.payment]=1});
-  var dl={st:Object.keys(stats),pay:Object.keys(pays),ppl:(D&&D.people)||[],items:names};
+  ['Lead','Talking','Prospect','Partner','Client','Closed'].forEach(function(x){stats[x]=1});var dl={st:Object.keys(stats),pay:Object.keys(pays),ppl:(D&&D.people)||[],items:names};
   var field=function(f){var d=DFIELDS[f],v=detVal(n,f),id='dl_'+f;return'<label class="dfl'+(d[1]==='area'?' wide':'')+'"><span>'+esc(d[0])+'</span>'+(d[1]==='area'?'<textarea data-detf="'+f+'" rows="3">'+esc(v)+'</textarea>':'<input data-detf="'+f+'" type="'+(d[1]==='date'?'date':'text')+'" value="'+esc(v)+'"'+(d[2]?' list="'+id+'"':'')+' autocomplete="off">'+(d[2]?'<datalist id="'+id+'">'+(dl[d[2]]||[]).map(function(x){return'<option value="'+esc(x)+'">'}).join('')+'</datalist>':''))+'</label>'};
   var groups=LGROUPS.concat(DET.custom.length?[['Yours',DET.custom]]:[]);
   return'<div class="dtl">'+(own||L.length?'':'<div class="dtnote">No detail settings yet. Pick a label to register this tag.</div>')+
-    '<div class="dtsec"><div class="dth">Labels</div>'+groups.map(function(g){return'<div class="dtg"><span class="m">'+esc(g[0])+'</span>'+g[1].map(function(l){return'<button type="button" class="dlab'+(L.indexOf(l)>-1?' on':'')+(L.indexOf(l)>-1&&!own?' inh':'')+'" data-detlab="'+esc(l)+'">'+esc(l)+'</button>'}).join('')+'</div>'}).join('')+'<button type="button" class="dlab add" data-detnewlab>\uFF0B New label</button></div>'+
+    '<div class="dtsec"><div class="dth">Labels <span class="m" style="text-transform:none;letter-spacing:0">· pick every one that fits, like Brand + Press</span></div>'+groups.map(function(g){return'<div class="dtg"><span class="m">'+esc(g[0])+'</span>'+g[1].map(function(l){return'<button type="button" class="dlab'+(L.indexOf(l)>-1?' on':'')+(L.indexOf(l)>-1&&!own?' inh':'')+'" data-detlab="'+esc(l)+'">'+esc(l)+'</button>'}).join('')+'</div>'}).join('')+'<button type="button" class="dlab add" data-detnewlab>\uFF0B New label</button></div>'+
     '<div class="dtsec"><div class="dth">Where it sits</div><label class="dfl"><span>Parent</span><input data-detf="parent" type="text" value="'+esc(detVal(n,'parent'))+'" list="dl_parent" placeholder="Top level" autocomplete="off"><datalist id="dl_parent">'+names.map(function(x){return'<option value="'+esc(x)+'">'}).join('')+'</datalist></label></div>'+
     '<div class="dtsec"><div class="dth">Details</div><div class="dtgrid">'+detFieldList(L).map(field).join('')+'</div></div>'+
     (EP.k==='client'||EP.k==='project'||EP.k==='sub'||EP.k==='artist'||EP.k==='song'?'<button type="button" class="b mi" data-detfull>Open full record \u203a</button>':'')+'</div>'}
@@ -2532,11 +2533,11 @@ function topicParts(line){var o={cli:'',proj:'',sub:'',st:'',pst:'',extra:[]};St
   if(o.sub){var sc=((D&&D.campaigns)||[]).filter(function(c){return eqN(c.name,o.sub)})[0];if(sc&&sc.status)o.pst=sc.status}
   if(o.proj&&!o.pst){var pc2=((D&&D.campaigns)||[]).filter(function(c){return eqN(c.name,o.sub||o.proj)})[0];if(pc2)o.pst=pc2.status||''}
   return o}
-function topicHtml(line){var o=topicParts(line);if(o.extra.length)return'<div class="rhd rchips rmulti">'+repChips(line)+'</div>';var title=o.proj||o.cli,top=o.proj?o.cli:'',a=function(n,c){return'<a class="'+c+'" data-otag="'+esc(n)+'">'+esc(n)+'</a>'};if(!title)return'';
+function topicHtml(line){var o=topicParts(line);if(o.extra.length)return'<div class="rhd rchips rmulti">'+repChips(line)+'</div>';var title=o.proj||o.cli,top=o.proj?o.cli:'',a=function(n,c){return'<a class="'+c+'" data-otag="'+esc(n)+'">'+hashHtml(n)+'</a>'};if(!title)return'';
   return'<div class="rtt">'+(top?a(top,'rtc'):'')+'<div class="rtp">'+a(title,'rtn')+unregHtml(title)+(o.st||(o.pst&&!noSt(o.pst))?'<span class="rtst">'+stDot(o.st||o.pst)+esc(o.st||(gMod(String(o.pst))||{}).v||o.pst)+'</span>':stNoHtml(o.sub||o.proj||o.cli,o.proj||o.sub?'p':'c'))+'</div>'+
     (o.sub?'<div class="rts">› '+a(o.sub,'rtsn')+unregHtml(o.sub)+'</div>':'')+(o.extra.length?'<div class="rtx2">'+o.extra.map(function(x){return a(x,'rtxe')+unregHtml(x)}).join(' ')+'</div>':'')+'</div>'}
 function repChips(hd){return String(hd).split(/\s+/).filter(Boolean).map(function(t){if(t[0]==='!')return'<span class="rchip st">'+stDot(t.slice(1))+esc(t.slice(1))+'</span>';if(t[0]!=='#')return esc(t)+' ';
-  var n=t.slice(1).replace(/_/g,' '),k=repKindOf(n);return'<span class="rchip" data-otag="'+esc(n)+'">'+pDot(n)+esc(n)+(k&&k!=='Label'?'<small>'+esc(k==='Campaign'?'Project':k==='Account Manager'?'AM':k)+'</small>':unregHtml(n))+'</span>'}).join('')}
+  var n=t.slice(1).replace(/_/g,' '),k=repKindOf(n);return'<span class="rchip" data-otag="'+esc(n)+'">'+pDot(n)+hashHtml(n)+unregHtml(n)+'</span>'}).join('')}
 function repBlock(x){var L=x.split('\n'),hd='',sec='u',S={u:[],t:[],m:[],e:[],c:[],f:[]};
   L.forEach(function(l,i){var t=l.trim();if(!t)return;if(/^tasks?:$/i.test(t)){sec='t';return}if(/^meetings?:$/i.test(t)){sec='m';return}if(/^events?:$/i.test(t)){sec='e';return}if(/^cc\s*:/i.test(t)){S.c.push(t);return}
     if(i===0&&/^#\S/.test(t)&&!t.replace(/[#!][^\s#@!]+/g,'').trim()){hd=t;return}if(sec==='u'&&i>0){var fl=rcFileLine(t);if(fl){S.f=S.f.concat(fl);return}}if(/^◦/.test(t)&&S[sec].length){S[sec][S[sec].length-1]+='\u0001'+t.replace(/^◦\s*/,'');return}S[sec].push(t.replace(/^[•\-*]\s*/,''))});
@@ -4491,6 +4492,14 @@ body.mob .rcfile .rcfx{width:32px;height:32px}body.mob .rcfile{min-height:36px}b
 .dtgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dfl{display:flex;flex-direction:column;gap:5px;min-width:0}.dfl.wide{grid-column:1/-1}
 .dfl>span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.dfl input,.dfl textarea{width:100%;box-sizing:border-box}
 body.mob .dtgrid{grid-template-columns:1fr}body.mob .dtg>.m{width:100%}body.mob .dlab{min-height:40px}
+
+/* ---- tags everywhere: a small # in front of the name; several subjects read "#Hurley, #Aeropostal" ---- */
+.hh{font-size:.72em;font-weight:500;opacity:.55;margin-right:1px;vertical-align:.14em}
+.rchips.rmulti{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+.rchips.rmulti .rchip{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;font-size:16px;font-weight:650;border-radius:0}
+.rchips.rmulti .rchip::before{content:none!important}
+.rchips.rmulti .rchip:not(.st):not(:last-child)::after{content:',';color:var(--mute);font-weight:400;margin-right:4px}
+.rchips.rmulti .rchip.st{margin-left:4px!important}
 </style><script>/* phone layout v2 js */
 (function(){
 function mob(){return document.body.classList.contains('mob')}
