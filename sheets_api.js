@@ -14,7 +14,7 @@
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.12.02.1302';   // stamped by release.py
+  var WEB_VERSION = '2026.12.02.1315';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -131,13 +131,23 @@
     })();
     return accessP;
   }
-  async function apiOn(sid, method, path, query, body, retried) {
+  async function apiRaw(sid, method, path, query, body, retried) {
     if (sid !== CRED_ID) { var ac = await accessCheck_(); if (!ac.ok) throw new Error('NO_ACCESS: ' + ac.reason); }
     var t = await ensureToken();
     var headers = { 'Content-Type': 'application/json' };
     if (t) headers.Authorization = 'Bearer ' + t;
-    var r = await fetch(BASE + '/' + sid + path + qs(query), { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined });
-    if (r.status === 401 && !retried && !CFG.NO_AUTH) { token = ''; return apiOn(sid, method, path, query, body, true); }
+    var r, tries = 0;
+    for (;;) {
+      try { r = await fetch(BASE + '/' + sid + path + qs(query), { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined }); }
+      catch (ne) { if (tries < 2) { tries++; await sleep_(800 * tries); continue; } throw ne; }
+      // Rate limit (429) or Google hiccup (5xx): wait and try again, 1s, 2s, 4s, 8s, 16s (+ Retry-After if given)
+      if ((r.status === 429 || r.status >= 500) && tries < 5) {
+        var ra = parseFloat(r.headers.get('Retry-After')) || 0;
+        await sleep_(Math.max(ra * 1000, 1000 * Math.pow(2, tries)) + Math.random() * 500); tries++; continue;
+      }
+      break;
+    }
+    if (r.status === 401 && !retried && !CFG.NO_AUTH) { token = ''; return apiRaw(sid, method, path, query, body, true); }
     if (!r.ok) {
       var j = null; try { j = await r.json(); } catch (e) { }
       var msg = (j && j.error && j.error.message) || ('Google Sheets returned ' + r.status);
@@ -145,6 +155,17 @@
       throw new Error(msg);
     }
     return r.json();
+  }
+  function sleep_(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  var INFL = {}, GDC = { t: 0, p: null }, LKC = { t: 0, p: null };
+  // Identical reads that are already in flight share one request; any write clears the short caches.
+  function apiOn(sid, method, path, query, body, retried) {
+    if (method !== 'GET') { GDC.p = null; LKC.p = null; return apiRaw(sid, method, path, query, body, retried); }
+    var key = sid + path + qs(query);
+    if (INFL[key]) return INFL[key];
+    var p = apiRaw(sid, method, path, query, body, retried);
+    INFL[key] = p; var done = function () { if (INFL[key] === p) delete INFL[key]; }; p.then(done, done);
+    return p;
   }
   function api(method, path, query, body, retried) { return apiOn(SHEET_ID, method, path, query, body, retried); }
   var VR = { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' };
@@ -205,7 +226,11 @@
   }
 
   // ------------------------------------------------------------ reads
-  async function links_() {
+  function links_() {
+    if (LKC.p && Date.now() - LKC.t < 300000) return LKC.p;
+    LKC.t = Date.now(); var p = linksRaw_(); LKC.p = p; p.catch(function () { if (LKC.p === p) LKC.p = null; }); return p;
+  }
+  async function linksRaw_() {
     var out = {};
     try {
       var specs = [['CAMPAIGNS', 'L2:M'], ['CAMPAIGNS', 'AD2:AD'], ['CAMPAIGNS', 'AO2:AP'], ['PME CLIENTS', 'Q2:R'], ['AGENCIES', 'Z2:AA'],
@@ -249,6 +274,12 @@
   }
 
   async function getData() {
+    if (!GDC.p || Date.now() - GDC.t >= 45000) {
+      GDC.t = Date.now(); var p = getDataRaw(); GDC.p = p; p.catch(function () { if (GDC.p === p) GDC.p = null; });
+    }
+    var d = await GDC.p; return JSON.parse(JSON.stringify(d));
+  }
+  async function getDataRaw() {
     var ranges = ['TASKS!A2:M', 'CAMPAIGNS!A2:AS', 'LISTS!A2:E', "'CLIENTS & PARTNERSHIPS'!A2:R", "'BRAND OUTREACH CLIENTS'!A2:P",
       'MEETINGS!A2:O', "'ACCOUNT MANAGERS'!A2:K", "'PME CLIENTS'!A2:P", 'AGENCIES!A2:Y'];
     var q = { ranges: ranges, valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' };

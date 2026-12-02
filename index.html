@@ -2195,7 +2195,9 @@ function repBadge(){var n=repUnread().length,b=document.getElementById('wsbtn');
   fresh.forEach(function(r){var msg=r.by+(r.people.some(function(p){return eqN(p,meName())})?' mentioned you':' reported on your project')+': '+r.text.replace(/[#@]([^\s#@]+)/g,function(_,a){return a.replace(/_/g,' ')}).slice(0,120);
     toast(msg);try{if(window.Notification&&Notification.permission==='granted')new Notification('INNRVZN Seer',{body:msg})}catch(e){}})}
 try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
-setInterval(function(){if(document.hidden)return;if(document.activeElement&&/^rpt|^rtT/.test(document.activeElement.id||''))return;repLoad()},60000);
+var _uiT=Date.now();['click','keydown','pointerdown','touchstart'].forEach(function(ev){document.addEventListener(ev,function(){_uiT=Date.now()},true)});
+function smartPoll(fn,base){(function go(){var idle=Date.now()-_uiT,ms=idle>120000?Math.min(base*4,300000):idle>60000?base*2:base;setTimeout(function(){try{fn()}catch(_){}go()},ms+Math.random()*3000)})()}
+smartPoll(function(){if(document.hidden)return;if(document.activeElement&&/^rpt|^rtT/.test(document.activeElement.id||''))return;repLoad()},60000);
 function repMark(r,kind,on){return run('reportMark',r.row,r.text,kind,on).then(repLoad).catch(function(e){toast(e.message||'Could not update')})}
 function repMakeTask(r){var i=document.getElementById('qi'),p=r.people.filter(function(x){return!eqN(x,meName())})[0]||r.people[0]||'',t=r.tags[0]||'';
   var tx=r.text.replace(/[#@][^\s#@]+/g,'').replace(/\s+/g,' ').trim().slice(0,90);
@@ -3245,7 +3247,7 @@ render();
 run('authStatus').then(function(a){if(a&&a.ok===false){profFetch().catch(function(){});showLogin();return}return startApp()},function(){return startApp()}).then(hideSplash,hideSplash);
 if(0)run('getWorkspace').catch(function(){return'plus'}).then(function(ws){
   if(ws==='plus'||ws==='music'||ws==='label'||ws==='db')return enterWS(ws);showPicker()}).then(hideSplash,hideSplash);
-setTimeout(hideSplash,20000);setTimeout(function(){if(window.pywebview)updLoad(true)},9000);setInterval(function(){if(document.hidden)return;var ae=document.activeElement;if(ae&&/^(rptT|rptE|rtT)$/.test(ae.id||''))return;if(WS==='plus'||WS==='dash'||WS==='cal')load()},60000);
+setTimeout(hideSplash,20000);setTimeout(function(){if(window.pywebview)updLoad(true)},9000);smartPoll(function(){if(document.hidden)return;var ae=document.activeElement;if(ae&&/^(rptT|rptE|rtT)$/.test(ae.id||''))return;if(WS==='plus'||WS==='dash'||WS==='cal')load()},60000);
 /* ---------- Global search (Ctrl+K): tags, tasks, meetings, reports, people ---------- */
 var GS={i:0,items:[]};
 function gsOpen(){var o=document.getElementById('gsearch');if(!o){o=document.createElement('div');o.id='gsearch';o.innerHTML='<div class="gsbox"><input id="gsq" placeholder="Search projects, tasks, meetings, reports, people…" autocomplete="off"><div id="gsr"></div><div class="gsft m">↑↓ to move · Enter to open · Esc to close</div><button class="b gsx" onclick="gsClose()">Close</button></div>';document.body.appendChild(o);
@@ -4263,7 +4265,7 @@ function ntRead(){if(NT.items.length){NT.seen=NT.items[0].at;try{localStorage.se
       var go=/report|cc/i.test(n&&n.subject||'')?'reports':'dash';try{if(WS!==go){run('setWorkspace',go).catch(function(){});enterWS(go)}}catch(x){}return}
     if(!e.target.closest('#ntray')){NT.open=false;t.classList.remove('on')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&NT.open){NT.open=false;t.classList.remove('on')}});
-  setTimeout(ntLoad,2500);setInterval(ntLoad,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ntLoad()})})();
+  setTimeout(ntLoad,2500);smartPoll(ntLoad,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ntLoad()})})();
 </script><!-- /notif tray -->
 
 
