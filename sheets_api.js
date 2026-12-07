@@ -12,9 +12,12 @@
   'use strict';
   var CFG = window.TRACKER_CONFIG || {};
   var SHEET_ID = CFG.SHEET_ID, TZ = 'Asia/Manila';
+  // Workbook mode (the new SEER WORKBOOK): everything the page reads and writes lives in ONE workbook; the old sheets are retired.
+  // Set WORKBOOK_ID in config.js to switch it on (workbook_api.js then supplies the workbook versions of the data calls).
+  var WB = CFG.WORKBOOK_ID || ''; if (WB) SHEET_ID = WB;
   var BASE = CFG.API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
   var SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive';
-  var WEB_VERSION = '2026.12.02.1444';   // stamped by release.py
+  var WEB_VERSION = '2026.12.07.1629';   // stamped by release.py
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -47,10 +50,11 @@
 
   // ------------------------------------------------------------ Google sign-in (token flow, no server)
   var token = '', tokenExp = 0, email = '', tc = null, pending = null, waiters = [];
+  if (CFG.NO_AUTH && CFG.TEST_EMAIL) email = CFG.TEST_EMAIL;   // test hook only (with NO_AUTH): act as this person
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { } }
   // remember the session across reloads / app restarts: reuse the saved token until it expires, and the account for re-sign-in
-  (function () { var t = lsGet('ta_tok'), x = +lsGet('ta_exp') || 0; if (t && Date.now() < x) { token = t; tokenExp = x; } var p = null; try { p = JSON.parse(lsGet('seer.profile') || 'null'); } catch (e) { } email = (p && p.email) || ''; })();
+  (function () { var t = lsGet('ta_tok'), x = +lsGet('ta_exp') || 0; if (t && Date.now() < x) { token = t; tokenExp = x; } var p = null; try { p = JSON.parse(lsGet('seer.profile') || 'null'); } catch (e) { } email = (p && p.email) || email; })();
 
   function signinUI(show, msg) {
     var el = document.getElementById('signin');
@@ -103,7 +107,7 @@
     var s = p.toString();
     return s ? '?' + s : '';
   }
-  var CRED_ID = CFG.CREDENTIALS_SHEET_ID || '1K8ZtXLIb45AZkAolzjycjY-Uaj1ErXGpCgo2y35BqoU', ACCESS = null, accessP = null;
+  var CRED_ID = WB || CFG.CREDENTIALS_SHEET_ID || '1K8ZtXLIb45AZkAolzjycjY-Uaj1ErXGpCgo2y35BqoU', ACCESS = null, accessP = null;
   function normEmail_(e) {
     e = String(e || '').trim().toLowerCase(); var p = e.split('@'); if (p.length < 2) return e;
     var l = p[0].split('+')[0], d = p[1]; if (d === 'gmail.com' || d === 'googlemail.com') { l = l.replace(/\./g, ''); d = 'gmail.com'; } return l + '@' + d;
@@ -132,7 +136,7 @@
     return accessP;
   }
   async function apiRaw(sid, method, path, query, body, retried) {
-    if (sid !== CRED_ID) { var ac = await accessCheck_(); if (!ac.ok) throw new Error('NO_ACCESS: ' + ac.reason); }
+    if (!(sid === CRED_ID && (!WB || /USERS/.test(path)))) { var ac = await accessCheck_(); if (!ac.ok) throw new Error('NO_ACCESS: ' + ac.reason); }
     var t = await ensureToken();
     var headers = { 'Content-Type': 'application/json' };
     if (t) headers.Authorization = 'Bearer ' + t;
@@ -216,7 +220,15 @@
     var cur = await vals_(sheet + '!' + col + row);
     if (!cur.length || !cur[0].length || pstr_(cur[0][0]) !== expected) throw new Error('Rows moved. Refresh and try again.');
   }
-  async function people_() { return (await vals_('LISTS!E2:E')).map(function (r) { return pstr_(r[0]); }).filter(function (x) { return x; }); }
+  async function people_() {
+    if (WB) {   // workbook: the team is the USERS tab (EMAIL, NAME, ROLE, ACTIVE), active people only
+      var seen = {}, out = [];
+      (await vals_('USERS!A2:E')).forEach(function (r) { r = pad_(r, 5); var n = pstr_(r[1]).trim();
+        if (n && !/^(no|false|0)$/i.test(pstr_(r[3]).trim()) && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } });
+      return out;
+    }
+    return (await vals_('LISTS!E2:E')).map(function (r) { return pstr_(r[0]); }).filter(function (x) { return x; });
+  }
   async function meName_() {
     if (ACCESS && ACCESS.ok && ACCESS.name) { var pp = await people_(); if (pp.indexOf(ACCESS.name) > -1) return ACCESS.name; }
     var loc = (email || '').toLowerCase().split('@')[0].replace(/[^a-z0-9]/g, ''), p = await people_(), cl = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -527,6 +539,7 @@
     if (MEET_STATUS.indexOf(status) < 0) throw new Error('Unknown status.');
     var cat = MEET_CATS.indexOf(e.category) > -1 ? e.category : 'Meeting', rem = MEET_REMS.indexOf(e.reminder) > -1 ? e.reminder : 'None';
     var project = String(e.project || '').trim(), row = e.row ? +e.row : null;
+    if (WB) return window.__wb.meetingSave(e, c.title, c.date, c.start, c.end, status, cat, rem, project, row);
     var rows = await vals_("'MEETINGS'!A2:H");
     if (!e.force) rows.forEach(function (r, i) {
       r = pad_(r, 8);
@@ -549,6 +562,7 @@
   }
   async function meetingMove(row, expected, date, time, endTime) {
     meetCheck_({ title: expected, date: date, time: time, endTime: endTime });
+    if (WB) return window.__wb.meetingMove(row, expected, date, time, endTime);
     await check_("'MEETINGS'", row, 'B', expected);
     await vBatch([{ range: "'MEETINGS'!D" + row, values: [[date]] }, { range: "'MEETINGS'!E" + row, values: [[time || '']] }, { range: "'MEETINGS'!L" + row, values: [[endTime || '']] }], 'USER_ENTERED');
     return { ok: true };
@@ -581,7 +595,7 @@
     await vAppend("'" + LOG_TAB + "'!A:F", [[dateNow(), entry.client, entry.type || 'Note', entry.summary || '', who, entry.followUp || '']], 'USER_ENTERED');
     return { ok: true };
   }
-  var REPORTS_ID = CFG.REPORTS_SHEET_ID || '1swif2gvwYU8a91sHUr_Aj2bRNRpVj8rT0QAuU_edcwQ';
+  var REPORTS_ID = WB || CFG.REPORTS_SHEET_ID || '1swif2gvwYU8a91sHUr_Aj2bRNRpVj8rT0QAuU_edcwQ';
   async function connections() {
     var defs = [['INNRVZN Plus', 'Tasks, clients, campaigns, meetings', SHEET_ID], ['INNRVZN Music', 'Music projects and tasks', MUSIC_ID],
       ['INNRVZN Label', 'Artists, songs, releases, stats, playlists', LABEL_ID], ['INNRVZN Reports', 'Dashboard report form', REPORTS_ID], ['INNRVZN Credentials', 'Who may use Seer (admins edit)', CRED_ID]];
@@ -971,7 +985,7 @@
     return { a: a, d: d };
   }
   async function historyStats() {
-    var rows = await sv_(SHEET_ID, "'TASK HISTORY'!A2:J"), pp = await people_(), out = [];
+    var rows = await sv_(SHEET_ID, WB ? "'HISTORY'!A2:J" : "'TASK HISTORY'!A2:J"), pp = await people_(), out = [];
     var cl = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
     function canon(x) { x = String(x || '').trim(); var low = x.toLowerCase(); if (low === 'migo') return 'Emilio Constantino';
       for (var i = 0; i < pp.length; i++) if (pp[i].toLowerCase() === low) return pp[i];
@@ -981,7 +995,7 @@
     var MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
     rows.forEach(function (r) { r = pad_(r, 10); var m = /([A-Z][a-z]{2}) (\d{1,2}), (\d{4})/.exec(pstr_(r[0])); if (!m || !MON[m[1]]) return;
       var by = canon(r[1]); if (/^REMOVED|^\(/.test(pstr_(r[1]))) return;
-      out.push({ date: m[3] + '-' + ('0' + MON[m[1]]).slice(-2) + '-' + ('0' + m[2]).slice(-2), by: by, task: pstr_(r[2]), forName: pstr_(r[3]), owner: pstr_(r[5]), deliv: pstr_(r[9]).trim() }); });
+      out.push({ date: m[3] + '-' + ('0' + MON[m[1]]).slice(-2) + '-' + ('0' + m[2]).slice(-2), by: by, task: pstr_(r[2]), forName: pstr_(r[WB ? 4 : 3]), owner: pstr_(r[5]), deliv: pstr_(r[9]).trim() }); });
     return { done: out };
   }
   async function dbAdd(kind, name) {
@@ -1117,6 +1131,7 @@
     return { ok: true };
   }
   var A = {
+    getLabs: async function () { return {}; },
     subprojectAdd: subprojectAdd, projectSet: projectSet, itemMove: itemMove,
     getData: getData, addTask: addTask, completeTask: completeTask, snoozeTask: snoozeTask, setCampaignStatus: setCampaignStatus,
     driveStatus: driveStatus, driveConnect: driveStatus, driveDisconnect: driveStatus, driveFind: driveFind, driveSetRoot: driveSetRoot,
@@ -1147,6 +1162,12 @@
       lsSet('seer.profile', ''); lsSet('ta_tok', ''); lsSet('ta_exp', ''); token = ''; tokenExp = 0; email = ''; ACCESS = null; accessP = null;
       return Promise.resolve({ ok: true });
     }
+  };
+  // pieces workbook_api.js builds on (it loads right after this file; nothing here changes when WORKBOOK_ID is not set)
+  window.__core = {
+    WB: WB, api: api, apiOn: apiOn, vals_: vals_, vUpdate: vUpdate, vAppend: vAppend, vBatch: vBatch, sBatch: sBatch, pad_: pad_, pstr_: pstr_,
+    serialToIso_: serialToIso_, timeStr_: timeStr_, sheetId_: sheetId_, sheetIds_: sheetIds_, check_: check_, dateNow: dateNow, nowParts: nowParts,
+    MON: MON, DOW: DOW, meName: meName_, people: people_, access: function () { return ACCESS; }, email: function () { return email; }, A: A
   };
   window.__api = A;
 })();
